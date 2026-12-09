@@ -1,10 +1,17 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'adhkar_tasbeeh.dart';
 import 'audio.dart';
+import 'supplications_hadith.dart';
 import 'core.dart';
+import 'daily_hadith.dart';
+import 'kids.dart';
+import 'islamic_library.dart';
 import 'more.dart';
+import 'nasheed_library.dart';
 import 'prayer.dart';
 import 'quran.dart';
 
@@ -65,10 +72,292 @@ class ZadAlMuslimApp extends StatelessWidget {
           ),
         ),
         themeMode: state.darkMode ? ThemeMode.dark : ThemeMode.light,
-        home: MainShell(state: state),
+        home: SplashGate(state: state),
       ),
     );
   }
+}
+
+
+class SplashGate extends StatefulWidget {
+  final AppState state;
+  const SplashGate({super.key, required this.state});
+
+  @override
+  State<SplashGate> createState() => _SplashGateState();
+}
+
+class _SplashGateState extends State<SplashGate>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  late final Animation<double> _reveal;
+  late final Animation<double> _glow;
+  bool _showHome = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1900),
+    );
+    _reveal = CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic);
+    _glow = CurvedAnimation(
+      parent: _controller,
+      curve: const Interval(.35, 1, curve: Curves.easeInOut),
+    );
+    _controller.forward();
+    Future<void>.delayed(const Duration(milliseconds: 2550), () {
+      if (mounted) setState(() => _showHome = true);
+    });
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_showHome) return MainShell(state: widget.state);
+    return Scaffold(
+      body: AnimatedBuilder(
+        animation: _controller,
+        builder: (context, _) => Container(
+          width: double.infinity,
+          height: double.infinity,
+          decoration: const BoxDecoration(
+            gradient: RadialGradient(
+              center: Alignment(0, -.22),
+              radius: 1.15,
+              colors: [Color(0xFF205B49), Color(0xFF0B3027), Color(0xFF061B17)],
+              stops: [0, .58, 1],
+            ),
+          ),
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: CustomPaint(
+                  painter: _HudaPatternPainter(progress: _reveal.value),
+                ),
+              ),
+              Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SizedBox(
+                      width: 230,
+                      height: 245,
+                      child: CustomPaint(
+                        painter: _HudaEmblemPainter(
+                          progress: _reveal.value,
+                          glow: _glow.value,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Opacity(
+                      opacity: _reveal.value,
+                      child: Transform.translate(
+                        offset: Offset(0, 18 * (1 - _reveal.value)),
+                        child: Column(
+                          children: [
+                            const Text(
+                              'طريق الهدى',
+                              textDirection: TextDirection.rtl,
+                              style: TextStyle(
+                                color: Color(0xFFFFF8E8),
+                                fontSize: 37,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: .2,
+                                shadows: [
+                                  Shadow(color: Color(0x6658D5A1), blurRadius: 22),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 11),
+                            Container(
+                              width: 94,
+                              height: 1.4,
+                              decoration: BoxDecoration(
+                                gradient: const LinearGradient(colors: [
+                                  Colors.transparent,
+                                  Color(0xFFE5C77A),
+                                  Colors.transparent,
+                                ]),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                            ),
+                            const SizedBox(height: 13),
+                            const Text(
+                              'خطوة نور… كل يوم',
+                              textDirection: TextDirection.rtl,
+                              style: TextStyle(
+                                color: Color(0xFFE8D6A4),
+                                fontSize: 15,
+                                fontWeight: FontWeight.w500,
+                                letterSpacing: .4,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 38),
+                    Opacity(
+                      opacity: _glow.value,
+                      child: const SizedBox(
+                        width: 26,
+                        height: 26,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 1.7,
+                          color: Color(0xFFE5C77A),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Positioned(
+                bottom: 34,
+                left: 0,
+                right: 0,
+                child: Opacity(
+                  opacity: _glow.value * .8,
+                  child: const Text(
+                    'القرآن • الصلاة • الذكر',
+                    textAlign: TextAlign.center,
+                    textDirection: TextDirection.rtl,
+                    style: TextStyle(
+                      color: Color(0xFFB8CFC3),
+                      fontSize: 11,
+                      letterSpacing: 1.2,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _HudaEmblemPainter extends CustomPainter {
+  final double progress;
+  final double glow;
+  const _HudaEmblemPainter({required this.progress, required this.glow});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = Offset(size.width / 2, size.height * .48);
+    final gold = const Color(0xFFE5C77A);
+    final pale = const Color(0xFFFFF1C9);
+    final ringRect = Rect.fromCircle(center: c, radius: 83);
+    final ring = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.35
+      ..color = gold.withValues(alpha: .72 * progress);
+    canvas.drawArc(ringRect, -math.pi / 2, math.pi * 2 * progress, false, ring);
+    canvas.drawCircle(c, 72, Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1
+      ..color = gold.withValues(alpha: .22 * progress));
+
+    // A custom mihrab doorway: the lighted path is the app's visual signature.
+    final arch = Path()
+      ..moveTo(c.dx - 49, c.dy + 55)
+      ..lineTo(c.dx - 49, c.dy - 12)
+      ..cubicTo(c.dx - 49, c.dy - 67, c.dx + 49, c.dy - 67, c.dx + 49, c.dy - 12)
+      ..lineTo(c.dx + 49, c.dy + 55);
+    final archPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3
+      ..strokeCap = StrokeCap.round
+      ..color = pale.withValues(alpha: progress);
+    canvas.drawPath(arch, archPaint);
+
+    final inner = Path()
+      ..moveTo(c.dx - 34, c.dy + 55)
+      ..lineTo(c.dx - 34, c.dy - 10)
+      ..cubicTo(c.dx - 34, c.dy - 47, c.dx + 34, c.dy - 47, c.dx + 34, c.dy - 10)
+      ..lineTo(c.dx + 34, c.dy + 55);
+    canvas.drawPath(inner, Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1
+      ..color = gold.withValues(alpha: .62 * progress));
+
+    final path = Path()
+      ..moveTo(c.dx, c.dy + 72)
+      ..cubicTo(c.dx - 8, c.dy + 35, c.dx + 22, c.dy + 14, c.dx + 2, c.dy - 4)
+      ..cubicTo(c.dx - 13, c.dy - 20, c.dx - 1, c.dy - 37, c.dx + 1, c.dy - 48);
+    final metric = path.computeMetrics().isEmpty ? null : path.computeMetrics().first;
+    if (metric != null) {
+      final lightPath = metric.extractPath(0, metric.length * progress);
+      canvas.drawPath(lightPath, Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3.2
+        ..strokeCap = StrokeCap.round
+        ..color = gold
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, 2 + glow * 8));
+      canvas.drawPath(lightPath, Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5
+        ..strokeCap = StrokeCap.round
+        ..color = pale.withValues(alpha: progress));
+    }
+    final star = Offset(c.dx + 1, c.dy - 49);
+    canvas.drawCircle(star, 4 + glow * 3, Paint()
+      ..color = pale.withValues(alpha: progress)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 7));
+    canvas.drawCircle(star, 2.3, Paint()..color = pale.withValues(alpha: progress));
+
+    // Small side stars appear as the emblem draws itself.
+    for (final p in [
+      Offset(c.dx - 67, c.dy - 34),
+      Offset(c.dx + 67, c.dy - 34),
+      Offset(c.dx - 61, c.dy + 42),
+      Offset(c.dx + 61, c.dy + 42),
+    ]) {
+      canvas.drawCircle(p, 1.8, Paint()..color = gold.withValues(alpha: .8 * progress));
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _HudaEmblemPainter oldDelegate) =>
+      oldDelegate.progress != progress || oldDelegate.glow != glow;
+}
+
+class _HudaPatternPainter extends CustomPainter {
+  final double progress;
+  const _HudaPatternPainter({required this.progress});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = .7
+      ..color = const Color(0xFFE5C77A).withValues(alpha: .10 * progress);
+    const step = 46.0;
+    for (double y = -step; y < size.height + step; y += step) {
+      for (double x = -step; x < size.width + step; x += step) {
+        final path = Path()
+          ..moveTo(x, y - 12)
+          ..lineTo(x + 12, y)
+          ..lineTo(x, y + 12)
+          ..lineTo(x - 12, y)
+          ..close();
+        canvas.drawPath(path, paint);
+        canvas.drawCircle(Offset(x, y), 2.2, paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _HudaPatternPainter oldDelegate) =>
+      oldDelegate.progress != progress;
 }
 
 class MainShell extends StatefulWidget {
@@ -308,8 +597,16 @@ class MorePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final items = <(IconData, String, String, Widget)>[
+      (Icons.library_books, 'المكتبة الإسلامية', 'قصص الأنبياء والصحابة والسيرة النبوية', const IslamicLibraryPage()),
+      (Icons.volunteer_activism, 'الأدعية القرآنية', 'أدعية من القرآن الكريم مصنفة حسب الموضوع', const SupplicationsPage()),
+      (Icons.menu_book, 'مكتبة الأحاديث', 'أحاديث مختارة مصنفة مع مصادرها وفوائدها', const HadithLibraryPage()),
+      (Icons.child_care, 'عالم الأطفال', 'الحروف وقصص الأنبياء واختبارات بسيطة',
+          const KidsPage()),
       (Icons.auto_awesome, 'آية اليوم', 'تذكرة قرآنية يومية قابلة للنسخ',
           const DailyAyahPage()),
+      (Icons.volunteer_activism, 'يومي مع الله والحديث', 'تابع عباداتك واقرأ حديثًا نبويًا يوميًا',
+          DailyJourneyPage(state: state)),
+      (Icons.library_music, 'مكتبة الأناشيد', 'ابحث في الأناشيد والتصنيفات المتاحة', const NasheedLibraryPage()),
       (Icons.headphones, 'استمع للقرآن', 'اختر القارئ والسورة واستمع أو نزّلها',
           AudioPage(state: state)),
       (Icons.explore, 'اتجاه القبلة', 'بوصلة الجهاز وزاوية القبلة',

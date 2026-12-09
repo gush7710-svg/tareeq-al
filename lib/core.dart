@@ -270,6 +270,8 @@ class AppState extends ChangeNotifier {
 
   Map<String, int> adhkarProgress = {}; // "category:index" -> عدد منجز
   String adhkarDate = '';
+  Map<String, bool> dailyGoodDeeds = {};
+  String dailyGoodDeedsDate = '';
 
   String reciterId = 'ar.alafasy';
   double quranFontSize = 26;
@@ -307,6 +309,13 @@ class AppState extends ChangeNotifier {
     tasbeehTarget = p.getInt('tasbeehTarget') ?? 33;
     tasbeehDhikrIndex = p.getInt('tasbeehDhikrIndex') ?? 0;
     adhkarDate = p.getString('adhkarDate') ?? '';
+    dailyGoodDeedsDate = p.getString('dailyGoodDeedsDate') ?? '';
+    final deedsRaw = p.getString('dailyGoodDeeds');
+    if (deedsRaw != null) {
+      try {
+        dailyGoodDeeds = (jsonDecode(deedsRaw) as Map).map((k, v) => MapEntry(k.toString(), v == true));
+      } catch (_) { dailyGoodDeeds = {}; }
+    }
     final raw = p.getString('adhkarProgress');
     if (raw != null) {
       try {
@@ -333,6 +342,12 @@ class AppState extends ChangeNotifier {
       // أذكار الصباح والمساء وبعد الصلاة والنوم تتجدد يوميًا
       adhkarProgress = {};
       _saveAdhkar();
+    }
+    if (dailyGoodDeedsDate != _today) {
+      dailyGoodDeedsDate = _today;
+      dailyGoodDeeds = {};
+      _prefs?.setString('dailyGoodDeedsDate', dailyGoodDeedsDate);
+      _prefs?.setString('dailyGoodDeeds', jsonEncode(dailyGoodDeeds));
     }
     if (todayReadDate != _today) {
       todayReadDate = _today;
@@ -418,6 +433,14 @@ class AppState extends ChangeNotifier {
     _set('todayReadAyahs', todayReadAyahs);
     _set('todayReadDate', todayReadDate);
     setLastPosition(surah, ayah, globalAyah);
+  }
+
+  void setDailyGoodDeed(String id, bool done) {
+    _rollDayIfNeeded();
+    dailyGoodDeeds[id] = done;
+    _set('dailyGoodDeeds', jsonEncode(dailyGoodDeeds));
+    _set('dailyGoodDeedsDate', dailyGoodDeedsDate);
+    notifyListeners();
   }
 
   void setDailyGoal(int v) {
