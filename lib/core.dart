@@ -421,7 +421,7 @@ class AppState extends ChangeNotifier {
   }
 
   void setDailyGoal(int v) {
-    dailyGoalAyahs = v.clamp(1, 6236);
+    dailyGoalAyahs = v.clamp(1, 6236).toInt();
     _set('dailyGoalAyahs', dailyGoalAyahs);
     notifyListeners();
   }
@@ -503,7 +503,7 @@ class AppState extends ChangeNotifier {
   }
 
   void setQuranFontSize(double v) {
-    quranFontSize = v.clamp(18, 40);
+    quranFontSize = v.clamp(18, 40).toDouble();
     _set('quranFontSize', quranFontSize);
     notifyListeners();
   }

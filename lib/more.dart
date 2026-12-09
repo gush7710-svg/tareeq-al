@@ -315,8 +315,8 @@ class DailyAyahPage extends StatelessWidget {
               ),
               const SizedBox(height: 18),
               const Text(
-                'تذكرة يومية من القرآن الكريم. يمكنك نسخ الآية ومشاركتها،
-والرجوع إلى المصحف لقراءة سياقها وما قبلها وما بعدها.',
+                'تذكرة يومية من القرآن الكريم. يمكنك نسخ الآية ومشاركتها، '
+                'والرجوع إلى المصحف لقراءة سياقها وما قبلها وما بعدها.',
                 textAlign: TextAlign.center,
                 style: TextStyle(height: 1.8),
               ),
