@@ -155,7 +155,7 @@ class _PrayerTimesCardState extends State<PrayerTimesCard> {
       color: forest,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       child: Padding(
-        padding: const EdgeInsets.all(18),
+        padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -188,37 +188,31 @@ class _PrayerTimesCardState extends State<PrayerTimesCard> {
               style: const TextStyle(color: goldSoft, fontSize: 15),
             ),
             const SizedBox(height: 14),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final t in day.times)
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                    decoration: BoxDecoration(
-                      color: t.$1 == next.$1
-                          ? gold.withValues(alpha: 0.35)
-                          : Colors.white.withValues(alpha: 0.10),
-                      borderRadius: BorderRadius.circular(12),
-                      border: t.$1 == next.$1
-                          ? Border.all(color: goldSoft)
-                          : null,
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(t.$1,
-                            style: const TextStyle(
-                                color: Colors.white70, fontSize: 12)),
-                        Text(formatTime12(t.$2),
-                            style: const TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.bold)),
-                      ],
-                    ),
+            GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: day.times.length,
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 3, crossAxisSpacing: 8, mainAxisSpacing: 8,
+                mainAxisExtent: 62,
+              ),
+              itemBuilder: (context, index) {
+                final t = day.times[index];
+                final selected = t.$1 == next.$1;
+                return Container(
+                  decoration: BoxDecoration(
+                    color: selected ? const Color(0xFF53623C) : Colors.white.withValues(alpha: .09),
+                    borderRadius: BorderRadius.circular(13),
+                    border: Border.all(color: selected ? goldSoft : Colors.white.withValues(alpha: .06)),
                   ),
-              ],
+                  child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                    Text(t.$1, style: const TextStyle(color: Colors.white70, fontSize: 11)),
+                    const SizedBox(height: 3),
+                    Text(formatTime12(t.$2), style: const TextStyle(color: Colors.white,
+                      fontWeight: FontWeight.w800, fontSize: 14)),
+                  ]),
+                );
+              },
             ),
             const SizedBox(height: 10),
             Text(

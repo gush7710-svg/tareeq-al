@@ -1,11 +1,9 @@
 import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
-
 import 'adhkar_tasbeeh.dart';
-import 'branding_image.dart';
 import 'audio.dart';
+import 'branding_image.dart';
 import 'core.dart';
 import 'more.dart';
 import 'prayer.dart';
@@ -16,7 +14,6 @@ import 'supplications_hadith.dart';
 import 'daily_hadith.dart';
 import 'kids.dart';
 import 'islamic_library.dart';
-import 'nasheed_library.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -52,30 +49,87 @@ class ZadAlMuslimApp extends StatelessWidget {
           scaffoldBackgroundColor: cream,
           colorScheme: ColorScheme.fromSeed(
               seedColor: forest, brightness: Brightness.light),
-          appBarTheme: const AppBarTheme(
+          appBarTheme: AppBarTheme(
             backgroundColor: forest,
             foregroundColor: Colors.white,
             centerTitle: true,
+            elevation: 0,
+            scrolledUnderElevation: 2,
+            shadowColor: forest.withValues(alpha: .18),
+            titleTextStyle: const TextStyle(
+              color: Colors.white,
+              fontSize: 19,
+              fontWeight: FontWeight.w800,
+              fontFamily: 'Cairo',
+            ),
+            iconTheme: const IconThemeData(color: goldSoft),
+            actionsIconTheme: const IconThemeData(color: goldSoft),
+            shape: const Border(
+              bottom: BorderSide(color: gold, width: 1.2),
+            ),
           ),
           cardTheme: CardThemeData(
             color: Colors.white,
+            elevation: 2,
+            shadowColor: forest.withValues(alpha: .10),
+            margin: const EdgeInsets.symmetric(vertical: 7, horizontal: 2),
+            clipBehavior: Clip.antiAlias,
             shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16)),
+              borderRadius: BorderRadius.circular(20),
+              side: const BorderSide(color: Color(0xFFE9E2D0), width: .7),
+            ),
+          ),
+          filledButtonTheme: FilledButtonThemeData(
+            style: FilledButton.styleFrom(
+              backgroundColor: forest,
+              foregroundColor: Colors.white,
+              textStyle: const TextStyle(fontWeight: FontWeight.bold),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 13),
+            ),
+          ),
+          inputDecorationTheme: InputDecorationTheme(
+            filled: true,
+            fillColor: Colors.white,
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(16),
+              borderSide: const BorderSide(color: Color(0xFFD8CBA8)),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(16),
+              borderSide: const BorderSide(color: Color(0xFFD8CBA8)),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(16),
+              borderSide: const BorderSide(color: gold, width: 1.8),
+            ),
           ),
         ),
         darkTheme: ThemeData(
           useMaterial3: true,
-          scaffoldBackgroundColor: const Color(0xFF0C1F1A),
+          scaffoldBackgroundColor: const Color(0xFF071A15),
           colorScheme: ColorScheme.fromSeed(
-              seedColor: forest, brightness: Brightness.dark),
+              seedColor: const Color(0xFF1D5A46), brightness: Brightness.dark),
           appBarTheme: const AppBarTheme(
             backgroundColor: Color(0xFF0E2E26),
             foregroundColor: Colors.white,
             centerTitle: true,
+            elevation: 0,
+            iconTheme: IconThemeData(color: goldSoft),
+            actionsIconTheme: IconThemeData(color: goldSoft),
+            shape: Border(bottom: BorderSide(color: gold, width: 1.2)),
           ),
           cardTheme: CardThemeData(
+            color: const Color(0xFF102D24),
+            shadowColor: Colors.black.withValues(alpha: .18),
+            elevation: 1,
+            margin: const EdgeInsets.symmetric(vertical: 7, horizontal: 2),
+            clipBehavior: Clip.antiAlias,
             shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16)),
+              borderRadius: BorderRadius.circular(20),
+              side: const BorderSide(color: Color(0xFF35564A), width: .7),
+            ),
           ),
         ),
         themeMode: state.darkMode ? ThemeMode.dark : ThemeMode.light,
@@ -160,8 +214,7 @@ class _SplashGateState extends State<SplashGate>
                         opacity: _reveal.value,
                         child: Transform.scale(
                           scale: .92 + (.08 * _reveal.value),
-                          child: Image.memory(
-                            base64Decode(tareeqAlhudaEmblemBase64),
+                          child: Image.memory(base64Decode(brandingImageBase64),
                             fit: BoxFit.contain,
                             errorBuilder: (context, error, stackTrace) =>
                                 const Icon(Icons.mosque,
@@ -312,9 +365,20 @@ class _MainShellState extends State<MainShell> {
     return Scaffold(
       body: SafeArea(child: pages[_selected]),
       bottomNavigationBar: NavigationBar(
+        height: 72,
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
+        labelTextStyle: WidgetStateProperty.resolveWith((states) => TextStyle(
+          color: states.contains(WidgetState.selected) ? forest : const Color(0xFF7B827D),
+          fontWeight: states.contains(WidgetState.selected) ? FontWeight.bold : FontWeight.w500,
+          fontSize: 11,
+        )),
+        iconTheme: WidgetStateProperty.resolveWith((states) => IconThemeData(
+          color: states.contains(WidgetState.selected) ? forest : const Color(0xFF7B827D),
+        )),
         selectedIndex: _selected,
         onDestinationSelected: (v) => setState(() => _selected = v),
-        indicatorColor: gold.withValues(alpha: 0.30),
+        indicatorColor: const Color(0xFFE7EFE9),
         destinations: const [
           NavigationDestination(
               icon: Icon(Icons.home_outlined),
@@ -355,45 +419,68 @@ class HomePage extends StatelessWidget {
         slivers: [
           SliverAppBar(
             pinned: true,
-            expandedHeight: 150,
+            expandedHeight: 104,
+            toolbarHeight: 62,
             backgroundColor: forest,
+            actions: [
+              IconButton(
+                tooltip: 'البحث في طريق الهدى',
+                icon: const Icon(Icons.search_rounded, color: Colors.white, size: 25),
+                onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) => GlobalSearchPage(state: state),
+                )),
+              ),
+              const SizedBox(width: 6),
+            ],
             flexibleSpace: FlexibleSpaceBar(
-              title: const Text('طريق الهدى',
-                  style: TextStyle(fontWeight: FontWeight.bold)),
-              background: Container(
-                decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topRight,
-                    end: Alignment.bottomLeft,
-                    colors: [forest, forestLight],
-                  ),
-                ),
-                child: const Center(
-                    child: Icon(Icons.mosque_outlined,
-                        size: 68, color: goldSoft)),
+              centerTitle: false,
+              titlePadding: const EdgeInsetsDirectional.only(start: 18, bottom: 15),
+              title: Row(mainAxisSize: MainAxisSize.min, children: [
+                Image.memory(base64Decode(brandingImageBase64),
+                  width: 34, height: 34, fit: BoxFit.contain,
+                  errorBuilder: (_, __, ___) => const Icon(Icons.mosque, color: goldSoft, size: 30)),
+                const SizedBox(width: 8),
+                const Text('طريق الهدى', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
+              ]),
+              background: const DecoratedBox(
+                decoration: BoxDecoration(gradient: LinearGradient(
+                  begin: Alignment.topRight, end: Alignment.bottomLeft,
+                  colors: [Color(0xFF174C3E), Color(0xFF0D332A)])),
               ),
             ),
           ),
           SliverPadding(
             padding: const EdgeInsets.all(16),
             sliver: SliverList.list(children: [
-              const Text('السلام عليكم ورحمة الله وبركاته',
-                  style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                      color: forest)),
-              const SizedBox(height: 4),
-              const Text('اجعل يومك عامرًا بالصلاة والذكر والقرآن'),
-              const SizedBox(height: 16),
+              Container(
+                padding: const EdgeInsets.fromLTRB(17, 16, 17, 16),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    begin: Alignment.topRight, end: Alignment.bottomLeft,
+                    colors: [Color(0xFF123B2E), Color(0xFF0B261E)],
+                  ),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: goldSoft.withValues(alpha: .32)),
+                ),
+                child: Row(children: [
+                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    const Text('السلام عليكم ورحمة الله وبركاته',
+                      style: TextStyle(fontSize: 17, height: 1.5, fontWeight: FontWeight.w800, color: goldSoft)),
+                    const SizedBox(height: 4),
+                    Text('اجعل يومك عامرًا بالصلاة والذكر والقرآن',
+                      style: TextStyle(fontSize: 12, color: Color(0xFFD7E2D9))),
+                  ])),
+                  const SizedBox(width: 8),
+                  const CircleAvatar(radius: 25, backgroundColor: Color(0x263E8B68),
+                    child: Icon(Icons.wb_twilight_rounded, color: goldSoft, size: 27)),
+                ]),
+              ),
+              const SizedBox(height: 14),
               PrayerTimesCard(state: state),
               const SizedBox(height: 14),
               _DailyJourneyCard(state: state),
               const SizedBox(height: 18),
-              const Text('ابدأ عبادتك',
-                  style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: forest)),
+              Text('أقسام التطبيق', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurface)),
               const SizedBox(height: 10),
               LayoutBuilder(builder: (context, constraints) {
                 final cols = constraints.maxWidth > 600 ? 3 : 2;
@@ -403,7 +490,7 @@ class HomePage extends StatelessWidget {
                   physics: const NeverScrollableScrollPhysics(),
                   mainAxisSpacing: 10,
                   crossAxisSpacing: 10,
-                  childAspectRatio: 1.55,
+                  childAspectRatio: 1.42,
                   children: [
                     _FeatureTile(
                         icon: Icons.auto_awesome,
@@ -475,11 +562,6 @@ class HomePage extends StatelessWidget {
                         subtitle: 'أحاديث مصنفة للقراءة',
                         onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const HadithLibraryPage()))),
                     _FeatureTile(
-                        icon: Icons.library_music,
-                        title: 'مكتبة الأناشيد',
-                        subtitle: 'تصفح الأناشيد المتاحة',
-                        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NasheedLibraryPage()))),
-                    _FeatureTile(
                         icon: Icons.today,
                         title: 'يومي مع الله',
                         subtitle: 'متابعة يومية للأعمال',
@@ -547,6 +629,136 @@ class HomePage extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _SearchEntry {
+  final String title;
+  final String subtitle;
+  final String keywords;
+  final IconData icon;
+  final Widget Function() page;
+  const _SearchEntry(this.title, this.subtitle, this.keywords, this.icon, this.page);
+}
+
+class GlobalSearchPage extends StatefulWidget {
+  final AppState state;
+  const GlobalSearchPage({super.key, required this.state});
+
+  @override
+  State<GlobalSearchPage> createState() => _GlobalSearchPageState();
+}
+
+class _GlobalSearchPageState extends State<GlobalSearchPage> {
+  final TextEditingController _controller = TextEditingController();
+  String _query = '';
+
+  List<_SearchEntry> get _entries => [
+    _SearchEntry('القرآن الكريم', 'المصحف والبحث في الآيات', 'قرآن مصحف سور آيات تلاوة', Icons.menu_book,
+      () => QuranPage(state: widget.state)),
+    _SearchEntry('التلاوات والقراء', 'استمع واختر القارئ والسورة', 'صوت تلاوات قراء مشاري حصري منشاوي', Icons.headphones,
+      () => AudioPage(state: widget.state)),
+    _SearchEntry('الأذكار', 'أذكار الصباح والمساء وبعد الصلاة', 'ذكر أذكار صباح مساء', Icons.favorite,
+      () => AdhkarPage(state: widget.state)),
+    _SearchEntry('السبحة الإلكترونية', 'عداد التسبيح والاستغفار', 'سبحة تسبيح استغفار', Icons.fingerprint,
+      () => TasbeehPage(state: widget.state)),
+    _SearchEntry('الأدعية', 'أدعية مرتبة للقراءة', 'دعاء أدعية مأثورة', Icons.volunteer_activism,
+      () => const SupplicationsPage()),
+    _SearchEntry('الأحاديث', 'مكتبة الأحاديث المتاحة', 'حديث أحاديث نبوية', Icons.auto_stories,
+      () => const HadithLibraryPage()),
+    _SearchEntry('أسماء الله الحسنى', 'الأسماء ومعانيها', 'الله أسماء حسنى', Icons.star,
+      () => const AllahNamesPage()),
+    _SearchEntry('المكتبة الإسلامية', 'السيرة والقصص والشخصيات', 'مكتبة سيرة قصص علماء', Icons.local_library,
+      () => const IslamicLibraryPage()),
+    _SearchEntry('ركن الأطفال', 'التعلم والقصص والاختبارات', 'أطفال حروف قصص وضوء صلاة', Icons.child_care,
+      () => const KidsPage()),
+    _SearchEntry('اتجاه القبلة', 'تحديد اتجاه القبلة بالبوصلة', 'قبلة كعبة بوصلة', Icons.explore,
+      () => QiblaPage(state: widget.state)),
+    _SearchEntry('الختمة والورد', 'تابع تقدم القراءة', 'ختمة ورد قراءة حفظ', Icons.bookmark,
+      () => KhatmaPage(state: widget.state)),
+    _SearchEntry('يومي مع الله', 'متابعة الأعمال اليومية', 'يومي صلاة متابعة إنجاز', Icons.today,
+      () => DailyJourneyPage(state: widget.state)),
+    _SearchEntry('مراجعة الحفظ', 'مراجعة تدريجية لما تحفظه', 'حفظ مراجعة تسميع', Icons.school,
+      () => MemorizationPage(state: widget.state)),
+  ];
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final rawQuery = _query.trim();
+    final q = normalizeArabic(rawQuery).toLowerCase();
+    final queryTerms = q.split(' ').where((part) => part.isNotEmpty).toList();
+    final results = _entries.where((e) {
+      if (q.isEmpty) return true;
+      final searchable = normalizeArabic(
+        '${e.title} ${e.subtitle} ${e.keywords}',
+      ).toLowerCase();
+      // يطابق كل كلمات البحث حتى لو اختلف ترتيبها أو كُتبت الهمزات/التشكيل.
+      return queryTerms.every((term) => searchable.contains(term));
+    }).toList();
+    return Scaffold(
+      appBar: AppBar(title: const Text('البحث في طريق الهدى')),
+      body: Column(children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
+          child: TextField(
+            controller: _controller,
+            autofocus: true,
+            textDirection: TextDirection.rtl,
+            onChanged: (v) => setState(() => _query = v),
+            decoration: InputDecoration(
+              hintText: 'ابحث عن القرآن أو الأذكار أو المكتبة الإسلامية...',
+              prefixIcon: const Icon(Icons.search, color: forest),
+              suffixIcon: _query.isEmpty ? null : IconButton(
+                tooltip: 'مسح البحث', icon: const Icon(Icons.close),
+                onPressed: () { _controller.clear(); setState(() => _query = ''); },
+              ),
+              filled: true,
+              fillColor: Theme.of(context).colorScheme.surface,
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide(color: gold.withValues(alpha: .5))),
+              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide(color: gold.withValues(alpha: .5))),
+            ),
+          ),
+        ),
+        if (rawQuery.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 0, 18, 8),
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: Text(
+                'عدد النتائج: ${results.length}',
+                textDirection: TextDirection.rtl,
+                style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
+              ),
+            ),
+          ),
+        Expanded(child: results.isEmpty
+          ? const Center(child: Text('لا توجد نتائج مطابقة. جرّب كلمة أخرى.'))
+          : ListView.separated(
+              padding: const EdgeInsets.fromLTRB(12, 4, 12, 20),
+              itemCount: results.length,
+              separatorBuilder: (_, __) => const SizedBox(height: 5),
+              itemBuilder: (context, index) {
+                final e = results[index];
+                return Card(
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: gold.withValues(alpha: .22))),
+                  child: ListTile(
+                    leading: CircleAvatar(backgroundColor: forest.withValues(alpha: .10), child: Icon(e.icon, color: forest)),
+                    title: Text(e.title, textDirection: TextDirection.rtl, style: const TextStyle(fontWeight: FontWeight.bold)),
+                    subtitle: Text(e.subtitle, textDirection: TextDirection.rtl),
+                    trailing: const Icon(Icons.chevron_left),
+                    onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => e.page())),
+                  ),
+                );
+              },
+            )),
+      ]),
     );
   }
 }
@@ -659,27 +871,64 @@ class _FeatureTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
+    return Material(
+      color: Colors.transparent,
       child: InkWell(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(20),
         onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(icon, color: forest, size: 30),
-              const SizedBox(height: 8),
-              Text(title,
-                  style: const TextStyle(
-                      fontWeight: FontWeight.bold, color: forest)),
-              const SizedBox(height: 2),
-              Text(subtitle,
-                  style: TextStyle(
-                      fontSize: 11,
-                      color: Theme.of(context).textTheme.bodySmall?.color)),
+        child: Ink(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            gradient: const LinearGradient(
+              begin: Alignment.topRight,
+              end: Alignment.bottomLeft,
+              colors: [Color(0xFF174D3D), Color(0xFF0B3027)],
+            ),
+            border: Border.all(color: gold.withValues(alpha: .48), width: 1),
+            boxShadow: [
+              BoxShadow(
+                color: forest.withValues(alpha: .12),
+                blurRadius: 10,
+                offset: const Offset(0, 4),
+              ),
             ],
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    color: gold.withValues(alpha: .16),
+                    shape: BoxShape.circle,
+                    border: Border.all(color: gold.withValues(alpha: .55)),
+                  ),
+                  child: Icon(icon, color: goldSoft, size: 24),
+                ),
+                const SizedBox(height: 9),
+                Text(title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                      fontSize: 14,
+                    )),
+                const SizedBox(height: 3),
+                Text(subtitle,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 10,
+                      height: 1.35,
+                      color: Color(0xFFD7E7DE),
+                    )),
+              ],
+            ),
           ),
         ),
       ),

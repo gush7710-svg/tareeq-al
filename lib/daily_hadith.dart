@@ -24,6 +24,12 @@ const List<DailyHadith> dailyHadiths = [
       'ارحم الناس والخلق، وابدأ بمن حولك.', 'صحيح البخاري وصحيح مسلم'),
   DailyHadith('المسلم من سلم المسلمون من لسانه ويده.',
       'لا تؤذِ أحدًا بقول أو فعل.', 'صحيح البخاري وصحيح مسلم'),
+  DailyHadith('خيركم من تعلم القرآن وعلمه.',
+      'تعلم القرآن وتعليمه من أفضل أبواب الخير.', 'صحيح البخاري (5027)'),
+  DailyHadith('الراحمون يرحمهم الرحمن، ارحموا أهل الأرض يرحمكم من في السماء.',
+      'عامل الناس وسائر المخلوقات بالرحمة.', 'سنن أبي داود (4941) — صحيح'),
+  DailyHadith('من سلك طريقًا يلتمس فيه علمًا، سهل الله له طريقًا إلى الجنة.',
+      'اطلب العلم النافع واحتسب نيتك لله.', 'صحيح مسلم (2699)'),
 ];
 
 class DailyJourneyPage extends StatelessWidget {
@@ -50,7 +56,7 @@ class DailyJourneyPage extends StatelessWidget {
       body: ListenableBuilder(
         listenable: state,
         builder: (context, _) {
-          final completed = tasks.where((t) => state.dailyGoodDeeds[t.$1] == true).length;
+          final completed = tasks.where((t) => state.worshipLog.contains(t.$1)).length;
           return ListView(padding: const EdgeInsets.all(16), children: [
             Card(child: Padding(padding: const EdgeInsets.all(18), child: Column(children: [
               const Icon(Icons.spa, size: 42, color: forest),
@@ -68,8 +74,13 @@ class DailyJourneyPage extends StatelessWidget {
             Card(child: Column(children: [
               for (final task in tasks)
                 CheckboxListTile(
-                  value: state.dailyGoodDeeds[task.$1] == true,
-                  onChanged: (v) => state.setDailyGoodDeed(task.$1, v ?? false),
+                  value: state.worshipLog.contains(task.$1),
+                  onChanged: (v) {
+                    final isCompleted = state.worshipLog.contains(task.$1);
+                    if ((v ?? false) != isCompleted) {
+                      state.toggleWorshipLog(task.$1);
+                    }
+                  },
                   secondary: Icon(task.$3, color: forest),
                   title: Text(task.$2),
                   activeColor: forest,
@@ -83,8 +94,6 @@ class DailyJourneyPage extends StatelessWidget {
               Text(hadith.text, textAlign: TextAlign.center, textDirection: TextDirection.rtl, style: const TextStyle(fontSize: 21, height: 1.8, fontWeight: FontWeight.w600)),
               const SizedBox(height: 12),
               Text(hadith.lesson, textAlign: TextAlign.center, style: const TextStyle(height: 1.6)),
-              const Divider(height: 24),
-              Text('المصدر: ${hadith.source}', textAlign: TextAlign.center, style: const TextStyle(color: Colors.grey, fontSize: 12)),
             ]))),
           ]);
         },

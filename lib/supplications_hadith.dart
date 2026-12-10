@@ -1,6 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'core.dart';
+
+String _normalizeArabic(String value) => value
+    .replaceAll(RegExp(r'[\u064B-\u065F\u0670]'), '')
+    .replaceAll('أ', 'ا').replaceAll('إ', 'ا').replaceAll('آ', 'ا')
+    .replaceAll('ى', 'ي').replaceAll('ة', 'ه').trim().toLowerCase();
 
 class _Dua {
   final String text, source, topic;
@@ -19,25 +25,45 @@ const _duas = <_Dua>[
   _Dua('الرزق والعلم', 'رَبِّ زِدْنِي عِلْمًا', 'طه: 114'),
   _Dua('الرزق والعلم', 'رَبِّ إِنِّي لِمَا أَنزَلْتَ إِلَيَّ مِنْ خَيْرٍ فَقِيرٌ', 'القصص: 24'),
   _Dua('الكرب والتوكل', 'لَا إِلَٰهَ إِلَّا أَنتَ سُبْحَانَكَ إِنِّي كُنتُ مِنَ الظَّالِمِينَ', 'الأنبياء: 87'),
+  _Dua('صلاح الذرية', 'رَبِّ اجْعَلْنِي مُقِيمَ الصَّلَاةِ وَمِن ذُرِّيَّتِي ۚ رَبَّنَا وَتَقَبَّلْ دُعَاءِ', 'إبراهيم: 40'),
+  _Dua('المغفرة والوالدان', 'رَبَّنَا اغْفِرْ لِي وَلِوَالِدَيَّ وَلِلْمُؤْمِنِينَ يَوْمَ يَقُومُ الْحِسَابُ', 'إبراهيم: 41'),
+  _Dua('المغفرة والرحمة', 'رَبِّ اغْفِرْ لِي وَلِوَالِدَيَّ وَلِمَن دَخَلَ بَيْتِيَ مُؤْمِنًا وَلِلْمُؤْمِنِينَ وَالْمُؤْمِنَاتِ', 'نوح: 28'),
+  _Dua('تيسير الأمور', 'رَبِّ اشْرَحْ لِي صَدْرِي ۝ وَيَسِّرْ لِي أَمْرِي ۝ وَاحْلُلْ عُقْدَةً مِّن لِّسَانِي ۝ يَفْقَهُوا قَوْلِي', 'طه: 25–28'),
+  _Dua('المغفرة والرحمة', 'رَبَّنَا آمَنَّا فَاغْفِرْ لَنَا وَارْحَمْنَا وَأَنتَ خَيْرُ الرَّاحِمِينَ', 'المؤمنون: 109'),
+  _Dua('الدنيا والآخرة', 'رَبَّنَا لَا تُؤَاخِذْنَا إِن نَّسِينَا أَوْ أَخْطَأْنَا ۚ رَبَّنَا وَلَا تَحْمِلْ عَلَيْنَا إِصْرًا كَمَا حَمَلْتَهُ عَلَى الَّذِينَ مِن قَبْلِنَا', 'البقرة: 286 — جزء من الآية'),
+  _Dua('صلاح القلوب', 'رَبَّنَا اغْفِرْ لَنَا وَلِإِخْوَانِنَا الَّذِينَ سَبَقُونَا بِالْإِيمَانِ وَلَا تَجْعَلْ فِي قُلُوبِنَا غِلًّا لِّلَّذِينَ آمَنُوا', 'الحشر: 10 — جزء من الآية'),
 ];
 
-class SupplicationsPage extends StatelessWidget {
+class SupplicationsPage extends StatefulWidget {
   const SupplicationsPage({super.key});
   @override
+  State<SupplicationsPage> createState() => _SupplicationsPageState();
+}
+
+class _SupplicationsPageState extends State<SupplicationsPage> {
+  final _search = TextEditingController();
+  @override
+  void dispose() { _search.dispose(); super.dispose(); }
+  @override
   Widget build(BuildContext context) {
-    final topics = _duas.map((d) => d.topic).toSet().toList();
+    final q = _normalizeArabic(_search.text);
+    final filtered = _duas.where((d) => q.isEmpty || _normalizeArabic('${d.topic} ${d.text} ${d.source}').contains(q)).toList();
+    final topics = filtered.map((d) => d.topic).toSet().toList();
     return Scaffold(appBar: AppBar(title: const Text('الأدعية القرآنية')), body: ListView(padding: const EdgeInsets.all(16), children: [
       const Text('أدعية واردة في القرآن الكريم، مرتبة حسب الموضوع. النصوص من الآيات المشار إليها.', style: TextStyle(height: 1.7)),
       const SizedBox(height: 12),
+      TextField(controller: _search, onChanged: (_) => setState(() {}), decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'ابحث في الأدعية أو موضوعها أو موضعها', border: OutlineInputBorder())),
+      const SizedBox(height: 12),
       for (final topic in topics) ...[
         Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(topic, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: forest))),
-        for (final dua in _duas.where((d) => d.topic == topic))
+        for (final dua in filtered.where((d) => d.topic == topic))
           Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text(dua.text, textAlign: TextAlign.center, textDirection: TextDirection.rtl, style: const TextStyle(fontSize: 21, height: 1.9)),
-            const SizedBox(height: 8), Text('المصدر: ${dua.source}', textAlign: TextAlign.center, style: const TextStyle(color: Colors.grey, fontSize: 12)),
+            const SizedBox(height: 8),
             Align(alignment: Alignment.centerLeft, child: IconButton(tooltip: 'نسخ الدعاء', onPressed: () async { await Clipboard.setData(ClipboardData(text: dua.text)); if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم نسخ الدعاء'))); }, icon: const Icon(Icons.content_copy))),
           ]))),
       ],
+      if (filtered.isEmpty) const Padding(padding: EdgeInsets.all(24), child: Text('لا توجد أدعية مطابقة لبحثك.', textAlign: TextAlign.center)),
     ]));
   }
 }
@@ -56,25 +82,277 @@ const _hadiths = <_Hadith>[
   _Hadith('الدعوة والرفق', 'يسروا ولا تعسروا، وبشروا ولا تنفروا.', 'كن رفيقًا في نصحك وتعليمك.', 'صحيح البخاري وصحيح مسلم'),
   _Hadith('الرحمة', 'من لا يَرحم لا يُرحم.', 'ارحم الناس والخلق.', 'صحيح البخاري وصحيح مسلم'),
   _Hadith('حفظ الحقوق', 'المسلم من سلم المسلمون من لسانه ويده.', 'لا تؤذِ أحدًا بقول أو فعل.', 'صحيح البخاري وصحيح مسلم'),
+  _Hadith('فضل القرآن', 'خيركم من تعلم القرآن وعلمه.', 'تعلم القرآن وتعليمه من أفضل أبواب الخير.', 'صحيح البخاري (5027)'),
+  _Hadith('الرحمة', 'الراحمون يرحمهم الرحمن، ارحموا أهل الأرض يرحمكم من في السماء.', 'عامل الناس وسائر المخلوقات بالرحمة.', 'سنن أبي داود (4941)، وصححه الألباني'),
+  _Hadith('طلب العلم', 'من سلك طريقًا يلتمس فيه علمًا، سهل الله له طريقًا إلى الجنة.', 'اطلب العلم النافع واحتسب نيتك لله.', 'صحيح مسلم (2699)'),
+  _Hadith('الذكر', 'مثل الذي يذكر ربه والذي لا يذكر ربه مثل الحي والميت.', 'اجعل لسانك عامرًا بذكر الله.', 'صحيح البخاري (6407)'),
+  _Hadith('الذكر', 'كلمتان خفيفتان على اللسان، ثقيلتان في الميزان، حبيبتان إلى الرحمن: سبحان الله وبحمده، سبحان الله العظيم.', 'أكثر من الذكر اليسير عظيم الأجر.', 'صحيح البخاري (6406)، وصحيح مسلم (2694)'),
+  _Hadith('الرحمة', 'لا يرحم الله من لا يرحم الناس.', 'الرحمة بالخلق من أسباب رحمة الله.', 'صحيح البخاري (7376)، وصحيح مسلم (2319)'),
+  _Hadith('الأخلاق', 'إن الرفق لا يكون في شيء إلا زانه، ولا ينزع من شيء إلا شانه.', 'الرفق يجمّل الأقوال والأفعال.', 'صحيح مسلم (2594)'),
+  _Hadith('الأخلاق', 'اتقوا النار ولو بشق تمرة، فمن لم يجد فبكلمة طيبة.', 'لا تستقل أي عمل خير ولو كان صغيرًا.', 'صحيح البخاري (1417)، وصحيح مسلم (1016)'),
+  _Hadith('الصدقة', 'ما نقصت صدقة من مال.', 'الصدقة بركة وليست خسارة.', 'صحيح مسلم (2588)'),
+  _Hadith('الطهارة', 'الطهور شطر الإيمان.', 'حافظ على الطهارة ظاهرًا وباطنًا.', 'صحيح مسلم (223)'),
+  _Hadith('الصلاة', 'أحب الأعمال إلى الله الصلاة على وقتها.', 'حافظ على الصلاة في وقتها.', 'صحيح البخاري (527)، وصحيح مسلم (85)'),
+  _Hadith('صلة الرحم', 'من أحب أن يبسط له في رزقه، وينسأ له في أثره، فليصل رحمه.', 'صلة الرحم سبب للبركة.', 'صحيح البخاري (5986)، وصحيح مسلم (2557)'),
+  _Hadith('حسن الجوار', 'من كان يؤمن بالله واليوم الآخر فلا يؤذ جاره.', 'أكرم جارك وكف عنه الأذى.', 'صحيح البخاري (6018)، وصحيح مسلم (47)'),
+  _Hadith('حفظ اللسان', 'من يضمن لي ما بين لحييه وما بين رجليه أضمن له الجنة.', 'احفظ اللسان والفرج.', 'صحيح البخاري (6474)'),
+  _Hadith('التوبة', 'كل بني آدم خطاء، وخير الخطائين التوابون.', 'إذا أخطأت فبادر بالتوبة.', 'سنن الترمذي (2499)، وحسنه أهل العلم'),
+  _Hadith('القرآن', 'اقرؤوا القرآن فإنه يأتي يوم القيامة شفيعًا لأصحابه.', 'داوم على تلاوة القرآن وتدبره.', 'صحيح مسلم (804)'),
+  _Hadith('النية', 'إن الله لا ينظر إلى صوركم وأموالكم، ولكن ينظر إلى قلوبكم وأعمالكم.', 'العبرة بصلاح القلب والعمل.', 'صحيح مسلم (2564)'),
+  _Hadith('الإيمان', 'بُنِيَ الإسلام على خمس: شهادة أن لا إله إلا الله وأن محمدًا رسول الله، وإقام الصلاة، وإيتاء الزكاة، والحج، وصوم رمضان.', 'أركان الإسلام أساس حياة المسلم.', 'صحيح البخاري وصحيح مسلم'),
+  _Hadith('الإيمان', 'لا يؤمن أحدكم حتى أكون أحب إليه من والده وولده والناس أجمعين.', 'قدّم محبة الرسول ﷺ واتباعه على هوى النفس.', 'صحيح البخاري وصحيح مسلم'),
+  _Hadith('الإيمان', 'الإيمان بضع وسبعون شعبة، والحياء شعبة من الإيمان.', 'الإيمان يشمل الاعتقاد والقول والعمل.', 'صحيح مسلم، وله أصل في صحيح البخاري'),
+  _Hadith('الإيمان', 'آية المنافق ثلاث: إذا حدث كذب، وإذا وعد أخلف، وإذا اؤتمن خان.', 'ابتعد عن الكذب وإخلاف الوعد وخيانة الأمانة.', 'صحيح البخاري وصحيح مسلم'),
+  _Hadith('الأخلاق', 'لا تغضب.', 'تعلّم ضبط النفس عند الغضب، وخذ بالأسباب التي تهدئك.', 'صحيح البخاري'),
+  _Hadith('الأخلاق', 'ليس الشديد بالصُّرَعة، إنما الشديد الذي يملك نفسه عند الغضب.', 'القوة الحقيقية في ضبط النفس لا في غلبة الآخرين.', 'صحيح البخاري وصحيح مسلم'),
+  _Hadith('الأخلاق', 'الحياء لا يأتي إلا بخير.', 'الحياء المحمود يحجز عن القبيح ولا يمنع من طلب الحق.', 'صحيح البخاري وصحيح مسلم'),
+  _Hadith('الأخلاق', 'من كان يؤمن بالله واليوم الآخر فليكرم ضيفه.', 'إكرام الضيف من حسن الإيمان والخلق.', 'صحيح البخاري وصحيح مسلم'),
+  _Hadith('الأخلاق', 'لا تحقرن من المعروف شيئًا، ولو أن تلقى أخاك بوجه طلق.', 'لا تستصغر المعروف ولو كان يسيرًا.', 'صحيح مسلم'),
+  _Hadith('الأخلاق', 'إن الله رفيق يحب الرفق في الأمر كله.', 'اجعل الرفق منهجًا في التعامل.', 'صحيح البخاري وصحيح مسلم'),
+  _Hadith('الأخلاق', 'من غشنا فليس منا.', 'الأمانة والصدق واجبان في البيع وسائر المعاملات.', 'صحيح مسلم'),
+  _Hadith('الأخلاق', 'لا يدخل الجنة من لا يأمن جاره بوائقه.', 'كف أذاك عن جيرانك واحفظ حقوقهم.', 'صحيح مسلم'),
+  _Hadith('الأخلاق', 'المؤمن للمؤمن كالبنيان يشد بعضه بعضًا.', 'تعاون مع أهل الخير وكن عونًا للآخرين.', 'صحيح البخاري وصحيح مسلم'),
+  _Hadith('الأخلاق', 'المسلم أخو المسلم، لا يظلمه ولا يسلمه.', 'انصر أخاك بمنعه من الظلم وبمساعدته عند الحاجة.', 'صحيح البخاري وصحيح مسلم'),
+  _Hadith('الأخلاق', 'من كان في حاجة أخيه كان الله في حاجته.', 'اسعَ في قضاء حوائج الناس ابتغاء مرضاة الله.', 'صحيح البخاري وصحيح مسلم'),
+  _Hadith('الأخلاق', 'من ستر مسلمًا ستره الله في الدنيا والآخرة.', 'استر زلات الناس ولا تتبع عوراتهم.', 'صحيح مسلم'),
+  _Hadith('الأخلاق', 'لا يدخل الجنة قاطع رحم.', 'حافظ على صلة الأقارب ولو بالسلام والسؤال.', 'صحيح البخاري وصحيح مسلم'),
+  _Hadith('بر الوالدين', 'رغم أنفه، ثم رغم أنفه، ثم رغم أنفه. قيل: من؟ قال: من أدرك أبويه عند الكبر أحدهما أو كليهما ثم لم يدخل الجنة.', 'اغتنم فرصة بر الوالدين، خاصة عند كبرهما.', 'صحيح مسلم'),
+  _Hadith('بر الوالدين', 'إن من أبر البر صلة الرجل أهل ود أبيه بعد أن يولي.', 'من البر حفظ الود وصلة أحباب الوالدين.', 'صحيح مسلم'),
+  _Hadith('الصدقة', 'كل معروف صدقة.', 'أبواب الخير واسعة، فافعل ما تستطيع.', 'صحيح البخاري'),
+  _Hadith('الصدقة', 'اتقوا النار ولو بشق تمرة.', 'تصدق بما تقدر عليه ولو كان قليلًا.', 'صحيح البخاري وصحيح مسلم'),
+  _Hadith('الصدقة', 'ما من مسلم يغرس غرسًا أو يزرع زرعًا فيأكل منه طير أو إنسان أو بهيمة إلا كان له به صدقة.', 'الإحسان إلى المخلوقات والعمل النافع باب للأجر.', 'صحيح البخاري وصحيح مسلم'),
+  _Hadith('الصدقة', 'الساعي على الأرملة والمسكين كالمجاهد في سبيل الله.', 'ارفع حاجة الضعفاء واحتسب ذلك عند الله.', 'صحيح البخاري وصحيح مسلم'),
+  _Hadith('الصدقة', 'أنا وكافل اليتيم في الجنة هكذا، وأشار بالسبابة والوسطى.', 'أحسن إلى اليتيم واكفله بما تستطيع.', 'صحيح البخاري'),
+  _Hadith('الصلاة', 'الصلوات الخمس، والجمعة إلى الجمعة، ورمضان إلى رمضان، مكفرات لما بينهن إذا اجتنبت الكبائر.', 'حافظ على الفرائض واجتنب الكبائر.', 'صحيح مسلم'),
+  _Hadith('الصلاة', 'من صلى البردين دخل الجنة.', 'حافظ على صلاتي الفجر والعصر.', 'صحيح البخاري وصحيح مسلم'),
+  _Hadith('الصلاة', 'صلاة الجماعة أفضل من صلاة الفذ بسبع وعشرين درجة.', 'احرص على صلاة الجماعة مع استكمال شروطها وآدابها.', 'صحيح البخاري وصحيح مسلم'),
+  _Hadith('الصلاة', 'إذا دخل أحدكم المسجد فلا يجلس حتى يصلي ركعتين.', 'صل تحية المسجد قبل الجلوس إذا لم يوجد مانع.', 'صحيح البخاري وصحيح مسلم'),
+  _Hadith('الصلاة', 'أقرب ما يكون العبد من ربه وهو ساجد، فأكثروا الدعاء.', 'أكثر من الدعاء في السجود مع تعظيم الله.', 'صحيح مسلم'),
+  _Hadith('الصيام', 'من صام رمضان إيمانًا واحتسابًا غفر له ما تقدم من ذنبه.', 'صم إيمانًا بالله وطلبًا لثوابه.', 'صحيح البخاري وصحيح مسلم'),
+  _Hadith('الصيام', 'من قام رمضان إيمانًا واحتسابًا غفر له ما تقدم من ذنبه.', 'أحيِ ليالي رمضان بالصلاة والقيام.', 'صحيح البخاري وصحيح مسلم'),
+  _Hadith('الصيام', 'إذا جاء رمضان فتحت أبواب الجنة، وغلقت أبواب النار، وصفدت الشياطين.', 'استقبل رمضان بالطاعة والتوبة.', 'صحيح البخاري وصحيح مسلم'),
+  _Hadith('الصيام', 'تسحروا فإن في السحور بركة.', 'لا تترك السحور، واجعله عونًا لك على الصيام.', 'صحيح البخاري وصحيح مسلم'),
+  _Hadith('الصيام', 'لا يزال الناس بخير ما عجلوا الفطر.', 'اتبع السنة في تعجيل الفطر بعد تحقق الغروب.', 'صحيح البخاري وصحيح مسلم'),
+  _Hadith('القرآن', 'الماهر بالقرآن مع السفرة الكرام البررة، والذي يقرأ القرآن ويتتعتع فيه وهو عليه شاق له أجران.', 'واصل التعلم والتلاوة ولو وجدت مشقة.', 'صحيح البخاري وصحيح مسلم'),
+  _Hadith('القرآن', 'اقرؤوا القرآن؛ فإنه يأتي يوم القيامة شفيعًا لأصحابه.', 'داوم على التلاوة والعمل بالقرآن.', 'صحيح مسلم'),
+  _Hadith('القرآن', 'خيركم من تعلم القرآن وعلمه.', 'اجمع بين تعلم القرآن وتعليمه.', 'صحيح البخاري'),
+  _Hadith('الذكر', 'سبق المفردون. قالوا: وما المفردون يا رسول الله؟ قال: الذاكرون الله كثيرًا والذاكرات.', 'أكثر من ذكر الله في يومك.', 'صحيح مسلم'),
+  _Hadith('الذكر', 'من قال سبحان الله وبحمده في يوم مائة مرة حطت خطاياه وإن كانت مثل زبد البحر.', 'حافظ على الذكر مع حضور القلب.', 'صحيح البخاري وصحيح مسلم'),
+  _Hadith('الذكر', 'كنا نعد لرسول الله ﷺ في المجلس الواحد مائة مرة: رب اغفر لي وتب علي، إنك أنت التواب الرحيم.', 'أكثر من الاستغفار والتوبة.', 'سنن أبي داود والترمذي، وصححه أهل العلم'),
+  _Hadith('التوبة', 'لله أشد فرحًا بتوبة عبده حين يتوب إليه من أحدكم كان على راحلته بأرض فلاة، فانفلتت منه وعليها طعامه وشرابه، فأيس منها، فأتى شجرة فاضطجع في ظلها قد أيس من راحلته، فبينا هو كذلك إذا هو بها قائمة عنده، فأخذ بخطامها، ثم قال من شدة الفرح: اللهم أنت عبدي وأنا ربك، أخطأ من شدة الفرح.', 'لا تيأس من رحمة الله، وبادر بالتوبة الصادقة.', 'صحيح مسلم'),
+  _Hadith('التوبة', 'كل أمتي معافى إلا المجاهرين.', 'استر نفسك وتب إلى الله ولا تجاهر بالمعصية.', 'صحيح البخاري وصحيح مسلم'),
+  _Hadith('التوبة', 'إن الله يبسط يده بالليل ليتوب مسيء النهار، ويبسط يده بالنهار ليتوب مسيء الليل.', 'باب التوبة مفتوح، فارجع إلى الله في كل وقت.', 'صحيح مسلم'),
+  _Hadith('العلم', 'من يرد الله به خيرًا يفقهه في الدين.', 'اطلب فهم الدين من مصادره الموثوقة وأهل العلم.', 'صحيح البخاري وصحيح مسلم'),
+  _Hadith('العلم', 'بلغوا عني ولو آية، وحدثوا عن بني إسرائيل ولا حرج، ومن كذب علي متعمدًا فليتبوأ مقعده من النار.', 'لا تنقل حديثًا حتى تتحقق من لفظه وصحته.', 'صحيح البخاري'),
+  _Hadith('العلم', 'من دل على خير فله مثل أجر فاعله.', 'دل غيرك على الخير دون أن تنتظر مقابلًا.', 'صحيح مسلم'),
+  _Hadith('التوكل', 'احرص على ما ينفعك، واستعن بالله ولا تعجز.', 'خذ بالأسباب مع الاستعانة بالله والتوكل عليه.', 'صحيح مسلم'),
+  _Hadith('التوكل', 'لو أنكم تتوكلون على الله حق توكله لرزقكم كما يرزق الطير؛ تغدو خماصًا وتروح بطانًا.', 'اجمع بين التوكل الصادق والسعي في طلب الرزق.', 'سنن الترمذي وابن ماجه، وصححه أهل العلم'),
+  _Hadith('الصبر', 'عجبًا لأمر المؤمن، إن أمره كله خير، وليس ذاك لأحد إلا للمؤمن؛ إن أصابته سراء شكر فكان خيرًا له، وإن أصابته ضراء صبر فكان خيرًا له.', 'قابل النعمة بالشكر والابتلاء بالصبر.', 'صحيح مسلم'),
+  _Hadith('الصبر', 'ما يصيب المسلم من نصب ولا وصب ولا هم ولا حزن ولا أذى ولا غم، حتى الشوكة يشاكها، إلا كفر الله بها من خطاياه.', 'احتسب ألمك ومشقتك واصبر.', 'صحيح البخاري وصحيح مسلم'),
+  _Hadith('الصحة والوقت', 'نعمتان مغبون فيهما كثير من الناس: الصحة والفراغ.', 'استثمر صحتك ووقتك فيما ينفعك.', 'صحيح البخاري'),
+  _Hadith('الطعام والشراب', 'يا غلام، سم الله، وكل بيمينك، وكل مما يليك.', 'ابدأ الطعام باسم الله وكل باليمين.', 'صحيح البخاري وصحيح مسلم'),
+  _Hadith('الطعام والشراب', 'ما ملأ آدمي وعاءً شرًّا من بطن، بحسب ابن آدم أكلات يقمن صلبه، فإن كان لا محالة فثلث لطعامه، وثلث لشرابه، وثلث لنفسه.', 'اعتدل في الطعام ولا تسرف.', 'سنن الترمذي وابن ماجه، وصححه أهل العلم'),
+  _Hadith('الرحمة بالحيوان', 'في كل كبد رطبة أجر.', 'الإحسان إلى الحيوان وسقيه وإطعامه من أبواب الأجر.', 'صحيح البخاري وصحيح مسلم'),
+  _Hadith('العدل', 'اتقوا الظلم؛ فإن الظلم ظلمات يوم القيامة.', 'أدِّ الحقوق وابتعد عن ظلم الناس.', 'صحيح مسلم'),
+  _Hadith('العدل', 'إن المقسطين عند الله على منابر من نور، الذين يعدلون في حكمهم وأهليهم وما ولوا.', 'الزم العدل في مسؤولياتك وبيتك وعملك.', 'صحيح مسلم'),
+  _Hadith('الجار', 'ما زال جبريل يوصيني بالجار حتى ظننت أنه سيورثه.', 'أحسن إلى جارك ولا تؤذه.', 'صحيح البخاري وصحيح مسلم'),
+  _Hadith('اللسان', 'من كان يؤمن بالله واليوم الآخر فليقل خيرًا أو ليصمت.', 'زن كلامك قبل أن تتحدث.', 'صحيح البخاري وصحيح مسلم'),
+  _Hadith('اللسان', 'وهل يكب الناس في النار على وجوههم إلا حصائد ألسنتهم؟', 'احذر الغيبة والكذب والقول بغير علم.', 'سنن الترمذي، وقال: حسن صحيح'),
+  _Hadith('الأمانة', 'أد الأمانة إلى من ائتمنك، ولا تخن من خانك.', 'حافظ على الأمانة ولا تقابل الخيانة بالخيانة.', 'سنن أبي داود والترمذي، وحسنه أهل العلم'),
+  _Hadith('النية', 'إن الله كتب الحسنات والسيئات، ثم بيّن ذلك؛ فمن هم بحسنة فلم يعملها كتبها الله له عنده حسنة كاملة، فإن هو هم بها فعملها كتبها الله له عنده عشر حسنات إلى سبعمائة ضعف إلى أضعاف كثيرة، ومن هم بسيئة فلم يعملها كتبها الله له عنده حسنة كاملة، فإن هو هم بها فعملها كتبها الله له سيئة واحدة.', 'احرص على نية الخير، وأتبعها بالعمل الصالح.', 'صحيح البخاري وصحيح مسلم'),
 ];
 
-class HadithLibraryPage extends StatelessWidget {
+class HadithLibraryPage extends StatefulWidget {
   const HadithLibraryPage({super.key});
   @override
+  State<HadithLibraryPage> createState() => _HadithLibraryPageState();
+}
+
+class _HadithLibraryPageState extends State<HadithLibraryPage> {
+  static const _favoritesKey = 'hadith_favorites_v1';
+  final _search = TextEditingController();
+  Set<String> _favorites = <String>{};
+  String _selectedTopic = 'الكل';
+  bool _favoritesOnly = false;
+  bool _loaded = false;
+
+  String _key(_Hadith h) => '${h.topic}::${h.text}';
+
+  @override
+  void initState() {
+    super.initState();
+    _loadFavorites();
+  }
+
+  Future<void> _loadFavorites() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    setState(() {
+      _favorites = (prefs.getStringList(_favoritesKey) ?? <String>[]).toSet();
+      _loaded = true;
+    });
+  }
+
+  Future<void> _toggleFavorite(_Hadith h) async {
+    final key = _key(h);
+    setState(() {
+      if (!_favorites.add(key)) _favorites.remove(key);
+    });
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(_favoritesKey, _favorites.toList());
+  }
+
+  Future<void> _copyHadith(_Hadith h) async {
+    await Clipboard.setData(ClipboardData(text: '${h.text}\n\nالفائدة: ${h.benefit}'));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('تم نسخ الحديث والفائدة')),
+    );
+  }
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final topics = _hadiths.map((h) => h.topic).toSet().toList();
-    return Scaffold(appBar: AppBar(title: const Text('مكتبة الأحاديث')), body: ListView(padding: const EdgeInsets.all(16), children: [
-      const Text('أحاديث مختارة مصنفة موضوعيًا، مع فائدة مختصرة ومصدر الحديث.', style: TextStyle(height: 1.7)),
-      const SizedBox(height: 12),
-      for (final topic in topics) ...[
-        Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(topic, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: forest))),
-        for (final h in _hadiths.where((x) => x.topic == topic))
-          Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text(h.text, textAlign: TextAlign.center, style: const TextStyle(fontSize: 20, height: 1.8, fontWeight: FontWeight.w600)),
-            const SizedBox(height: 8), Text(h.benefit, textAlign: TextAlign.center, style: const TextStyle(height: 1.6)),
-            const Divider(), Text('المصدر: ${h.source}', textAlign: TextAlign.center, style: const TextStyle(color: Colors.grey, fontSize: 12)),
-          ]))),
-      ],
-    ]));
+    final q = _normalizeArabic(_search.text);
+    final topics = <String>['الكل', ..._hadiths.map((h) => h.topic).toSet()];
+    final filtered = _hadiths.where((h) {
+      final matchesQuery = q.isEmpty ||
+          _normalizeArabic('${h.topic} ${h.text} ${h.benefit}').contains(q);
+      final matchesTopic = _selectedTopic == 'الكل' || h.topic == _selectedTopic;
+      final matchesFavorite = !_favoritesOnly || _favorites.contains(_key(h));
+      return matchesQuery && matchesTopic && matchesFavorite;
+    }).toList();
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('مكتبة الأحاديث'),
+        actions: [
+          IconButton(
+            tooltip: _favoritesOnly ? 'عرض كل الأحاديث' : 'المفضلة فقط',
+            onPressed: () => setState(() => _favoritesOnly = !_favoritesOnly),
+            icon: Icon(_favoritesOnly ? Icons.favorite : Icons.favorite_border),
+          ),
+        ],
+      ),
+      body: !_loaded
+          ? const Center(child: CircularProgressIndicator())
+          : ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text('عدد الأحاديث في هذه النسخة: ${_hadiths.length}',
+                            style: const TextStyle(fontWeight: FontWeight.bold)),
+                        const SizedBox(height: 6),
+                        Text('المعروض مجموعة مختارة من الروايات، وليست موسوعة شاملة. التخريج محفوظ داخل بيانات التطبيق للمراجعة ولا يظهر على بطاقة الحديث.'),
+                        const SizedBox(height: 6),
+                        Text('عدد المفضلة: ${_favorites.length}',
+                            style: TextStyle(color: Theme.of(context).colorScheme.secondary)),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _search,
+                  onChanged: (_) => setState(() {}),
+                  decoration: const InputDecoration(
+                    prefixIcon: Icon(Icons.search),
+                    hintText: 'ابحث في نص الحديث أو موضوعه أو فائدته',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                SizedBox(
+                  height: 44,
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    children: [
+                      for (final topic in topics)
+                        Padding(
+                          padding: const EdgeInsetsDirectional.only(end: 8),
+                          child: ChoiceChip(
+                            label: Text(topic),
+                            selected: _selectedTopic == topic,
+                            onSelected: (_) => setState(() => _selectedTopic = topic),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 8),
+                if (_favoritesOnly)
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: TextButton.icon(
+                      onPressed: () => setState(() => _favoritesOnly = false),
+                      icon: const Icon(Icons.list),
+                      label: const Text('العودة لكل الأحاديث'),
+                    ),
+                  ),
+                Text('نتائج العرض: ${filtered.length}',
+                    style: const TextStyle(fontWeight: FontWeight.w600)),
+                const SizedBox(height: 8),
+                for (final topic in filtered.map((h) => h.topic).toSet()) ...[
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Text(topic,
+                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: forest)),
+                  ),
+                  for (final h in filtered.where((x) => x.topic == topic))
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Text(h.text,
+                                textAlign: TextAlign.center,
+                                textDirection: TextDirection.rtl,
+                                style: const TextStyle(fontSize: 20, height: 1.9, fontWeight: FontWeight.w600)),
+                            const SizedBox(height: 10),
+                            Text(h.benefit,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(height: 1.7)),
+                            const Divider(height: 22),
+                            Row(
+                              children: [
+                                IconButton(
+                                  tooltip: 'نسخ الحديث',
+                                  onPressed: () => _copyHadith(h),
+                                  icon: const Icon(Icons.copy_outlined),
+                                ),
+                                IconButton(
+                                  tooltip: _favorites.contains(_key(h)) ? 'إزالة من المفضلة' : 'إضافة للمفضلة',
+                                  onPressed: () => _toggleFavorite(h),
+                                  icon: Icon(_favorites.contains(_key(h)) ? Icons.favorite : Icons.favorite_border,
+                                      color: _favorites.contains(_key(h)) ? Colors.redAccent : null),
+                                ),
+                                const Spacer(),
+                                const Text('حديث مختار', style: TextStyle(fontSize: 12)),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                ],
+                if (filtered.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.all(24),
+                    child: Text('لا توجد أحاديث مطابقة. جرّب تغيير البحث أو التصنيف.', textAlign: TextAlign.center),
+                  ),
+              ],
+            ),
+    );
   }
 }

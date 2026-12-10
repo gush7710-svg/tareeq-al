@@ -252,7 +252,7 @@ class AppState extends ChangeNotifier {
   bool usingGps = false;
   String method = 'egyptian';
   bool hanafiAsr = false;
-  bool darkMode = false;
+  bool darkMode = true;
   bool notificationsEnabled = false;
 
   int lastSurah = 1;
@@ -270,8 +270,6 @@ class AppState extends ChangeNotifier {
 
   Map<String, int> adhkarProgress = {}; // "category:index" -> عدد منجز
   String adhkarDate = '';
-  Map<String, bool> dailyGoodDeeds = {};
-  String dailyGoodDeedsDate = '';
   String worshipLogDate = '';
   Set<String> worshipLog = {}; // تسجيل شخصي اختياري لليوم الحالي
   Map<String, List<String>> worshipHistory = {}; // سجل آخر 30 يومًا
@@ -298,7 +296,7 @@ class AppState extends ChangeNotifier {
     usingGps = p.getBool('usingGps') ?? false;
     method = p.getString('method') ?? method;
     hanafiAsr = p.getBool('hanafiAsr') ?? false;
-    darkMode = p.getBool('darkMode') ?? false;
+    darkMode = p.getBool('darkMode') ?? true;
     notificationsEnabled = p.getBool('notificationsEnabled') ?? false;
     lastSurah = p.getInt('lastSurah') ?? 1;
     lastAyah = p.getInt('lastAyah') ?? 1;
@@ -312,13 +310,6 @@ class AppState extends ChangeNotifier {
     tasbeehTarget = p.getInt('tasbeehTarget') ?? 33;
     tasbeehDhikrIndex = p.getInt('tasbeehDhikrIndex') ?? 0;
     adhkarDate = p.getString('adhkarDate') ?? '';
-    dailyGoodDeedsDate = p.getString('dailyGoodDeedsDate') ?? '';
-    final deedsRaw = p.getString('dailyGoodDeeds');
-    if (deedsRaw != null) {
-      try {
-        dailyGoodDeeds = (jsonDecode(deedsRaw) as Map).map((k, v) => MapEntry(k.toString(), v == true));
-      } catch (_) { dailyGoodDeeds = {}; }
-    }
     worshipLogDate = p.getString('worshipLogDate') ?? '';
     worshipLog = (p.getStringList('worshipLog') ?? []).toSet();
     final rawHistory = p.getString('worshipHistory');
@@ -368,12 +359,6 @@ class AppState extends ChangeNotifier {
       // أذكار الصباح والمساء وبعد الصلاة والنوم تتجدد يوميًا
       adhkarProgress = {};
       _saveAdhkar();
-    }
-    if (dailyGoodDeedsDate != _today) {
-      dailyGoodDeedsDate = _today;
-      dailyGoodDeeds = {};
-      _prefs?.setString('dailyGoodDeedsDate', dailyGoodDeedsDate);
-      _prefs?.setString('dailyGoodDeeds', jsonEncode(dailyGoodDeeds));
     }
     if (worshipLogDate != _today) {
       if (worshipLogDate.isNotEmpty) {
@@ -475,14 +460,6 @@ class AppState extends ChangeNotifier {
     _set('todayReadAyahs', todayReadAyahs);
     _set('todayReadDate', todayReadDate);
     setLastPosition(surah, ayah, globalAyah);
-  }
-
-  void setDailyGoodDeed(String id, bool done) {
-    _rollDayIfNeeded();
-    dailyGoodDeeds[id] = done;
-    _set('dailyGoodDeeds', jsonEncode(dailyGoodDeeds));
-    _set('dailyGoodDeedsDate', dailyGoodDeedsDate);
-    notifyListeners();
   }
 
   void toggleWorshipLog(String key) {

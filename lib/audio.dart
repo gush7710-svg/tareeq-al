@@ -20,6 +20,23 @@ const List<String> featuredReciterNames = [
   'ناصر القطامي', 'عبدالمحسن القاسم', 'بندر بليلة', 'علي جابر', 'عبدالله بصفر',
   'عبدالرحمن مسعد', 'إسلام صبحي', 'عبدالرحمن محسن', 'هزاع البلوشي',
   'محمد اللحيدان', 'عمر هشام العربي', 'محمد ديبيروف',
+  // أسماء إضافية طلبها المستخدم؛ لا يظهر أي قارئ إلا إذا أعاده كتالوج المصدر.
+  'إبراهيم الأخضر', 'إبراهيم الجبري', 'إبراهيم الدوسري', 'إبراهيم كسيدان',
+  'أحمد السويلم', 'أحمد الحواشي', 'أحمد خليل شاهين', 'أحمد النفيس',
+  'أحمد الطرابلسي', 'أحمد تبيش', 'أحمد عامر', 'أحمد صابر', 'أنس العمادي',
+  'بدر التركي', 'بيشه وا قادر الكردي', 'توفيق الصايغ', 'جمال شاكر عبدالله',
+  'جمعان العصيمي', 'حاتم فريد الواعر', 'حسن صالح', 'خالد الجليل',
+  'خالد القحطاني', 'خالد عبدالكافي', 'خالد المهنا', 'خالد كريمي',
+  'خليفة الطنيجي', 'رائد الداعس', 'زكي داغستاني', 'سعد الغامدي',
+  'سعد المقرن', 'سهيل ياسين', 'سلمان الصديق', 'سيد أحمد هاشمي', 'سيد رمضان',
+  'صالح آل طالب', 'صالح الشمراني', 'صلاح الهاشم', 'صلاح با عثمان',
+  'صلاح البدير', 'طارق عبدالغني دعوب', 'عبدالرشيد صوفي', 'عبدالرحمن العوسي',
+  'عبدالرحمن الشحات', 'عبدالعزيز الأحمد', 'عبدالعزيز الزهراني',
+  'عبدالله العجمي', 'عبدالله الكندري', 'عبدالله الخليف', 'عبدالله بن عون',
+  'علي حجاج السويسي', 'عمر القزابري', 'فؤاد المخزومي', 'فيصل الهاجري',
+  'ماهر شخاشيرو', 'محمد أيوب', 'محمد صالح عالم شاه', 'محمود الشيمي',
+  'محمود الرفاعي', 'مروان العكري', 'هاشم أبو دلال', 'ياسر القرشي',
+  'ياسر المزروعي', 'وليد الناجي', 'وديع اليمني',
 ];
 
 const String _apiBase = 'https://api.mp3quran.net/v4';
@@ -57,9 +74,20 @@ class AudioRecitation {
 }
 
 String _normalArabic(String value) => value
-    .replaceAll(RegExp(r'[ًٌٍَُِّْـٰٕٓٔ]'), '')
+    .toLowerCase()
+    .replaceAll(RegExp(r'[ًٌٍَُِّْـٰٕٓٔۖۗۚۛۜ۞]'), '')
     .replaceAll('أ', 'ا').replaceAll('إ', 'ا').replaceAll('آ', 'ا')
-    .replaceAll('ى', 'ي').replaceAll('ة', 'ه').replaceAll(RegExp(r'\s+'), '');
+    .replaceAll('ٱ', 'ا').replaceAll('ؤ', 'و').replaceAll('ئ', 'ي')
+    .replaceAll('ى', 'ي').replaceAll('ة', 'ه')
+    .replaceAll(RegExp(r'[\s\u200f\u200e]+'), ' ').trim();
+
+String _safeFilePart(String value) => value.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');
+
+bool _matchesArabicQuery(String text, String query) {
+  final normalizedText = _normalArabic(text);
+  final terms = _normalArabic(query).split(' ').where((e) => e.isNotEmpty);
+  return terms.every(normalizedText.contains);
+}
 
 class AudioPage extends StatefulWidget {
   final AppState state;
@@ -79,6 +107,8 @@ class _AudioPageState extends State<AudioPage> {
   AudioRecitation? _selectedRecitation;
   String? _catalogError;
   final http.Client _client = http.Client();
+  final TextEditingController _reciterSearchController = TextEditingController();
+  String _reciterSearch = '';
   String? _error;
   Set<String> _downloaded = {}; // "reciter:surah"
   double? _downloadProgress;
@@ -103,6 +133,7 @@ class _AudioPageState extends State<AudioPage> {
   void dispose() {
     _sleepTimer?.cancel();
     _client.close();
+    _reciterSearchController.dispose();
     _player.dispose();
     super.dispose();
   }
@@ -193,8 +224,17 @@ class _AudioPageState extends State<AudioPage> {
     try {
       final json = await _getJson('/reciters?all=true&locale=ar');
       final rows = (json['data'] as List? ?? []).whereType<Map<String, dynamic>>();
-      final wanted = featuredReciterNames.map(_normalArabic).toSet();
-      final found = rows.map(AudioReciter.fromJson).where((r) => wanted.contains(_normalArabic(r.name))).toList();
+      final wantedOrder = featuredReciterNames.map(_normalArabic).toList();
+      final found = rows.map(AudioReciter.fromJson).toList();
+      // اعرض كل القراء الذين يوفرهم المصدر، مع تقديم الأسماء التي طلبها المستخدم.
+      found.sort((a, b) {
+        final ai = wantedOrder.indexOf(_normalArabic(a.name));
+        final bi = wantedOrder.indexOf(_normalArabic(b.name));
+        if (ai == -1 && bi == -1) return a.name.compareTo(b.name);
+        if (ai == -1) return 1;
+        if (bi == -1) return -1;
+        return ai.compareTo(bi);
+      });
       if (!mounted) return;
       setState(() { _reciters = found; _catalogLoading = false; });
       if (found.isNotEmpty) {
@@ -232,7 +272,7 @@ class _AudioPageState extends State<AudioPage> {
     return original['url'] as String;
   }
 
-  String get _downloadKey => '${(_selectedRecitation?.code ?? 'none').replaceAll('/', '_')}:$_surahNumber';
+  String get _downloadKey => '${_safeFilePart(_selectedRecitation?.code ?? 'none')}:$_surahNumber';
 
   Future<Directory> _audioDir() async {
     final base = await getApplicationDocumentsDirectory();
@@ -243,7 +283,7 @@ class _AudioPageState extends State<AudioPage> {
 
   Future<File> _fileFor(String reciter, int surah) async {
     final dir = await _audioDir();
-    return File('${dir.path}/${reciter}_$surah.mp3');
+    return File('${dir.path}/${_safeFilePart(reciter)}_$surah.mp3');
   }
 
   Future<void> _refreshDownloaded() async {
@@ -266,7 +306,7 @@ class _AudioPageState extends State<AudioPage> {
       _error = null;
     });
     try {
-      final file = await _fileFor((_selectedRecitation?.code ?? 'none').replaceAll('/', '_'), _surahNumber);
+      final file = await _fileFor(_safeFilePart(_selectedRecitation?.code ?? 'none'), _surahNumber);
       if (await file.exists()) {
         await _player.setFilePath(file.path);
       } else {
@@ -284,48 +324,62 @@ class _AudioPageState extends State<AudioPage> {
   }
 
   Future<void> _download() async {
+    if (_downloadProgress != null || _selectedRecitation == null) return;
     setState(() {
       _downloadProgress = 0;
       _error = null;
     });
+    final client = http.Client();
+    File? partial;
+    IOSink? sink;
     try {
       final url = await _audioUrl();
-      final request = http.Request('GET', Uri.parse(url));
-      final client = http.Client();
-      final response = await client.send(request).timeout(const Duration(seconds: 30));
+      final uri = Uri.parse(url);
+      if (uri.scheme != 'https' && uri.scheme != 'http') {
+        throw const FormatException('رابط صوت غير صالح');
+      }
+      final file = await _fileFor(_safeFilePart(_selectedRecitation!.code), _surahNumber);
+      partial = File('${file.path}.part');
+      final response = await client.send(http.Request('GET', uri))
+          .timeout(const Duration(seconds: 30));
       if (response.statusCode != 200) {
         throw HttpException('HTTP ${response.statusCode}');
       }
-      final file = await _fileFor((_selectedRecitation?.code ?? 'none').replaceAll('/', '_'), _surahNumber);
-      final sink = file.openWrite();
+      sink = partial.openWrite();
       var received = 0;
       final total = response.contentLength ?? 0;
       await for (final chunk in response.stream) {
         sink.add(chunk);
         received += chunk.length;
         if (total > 0 && mounted) {
-          setState(() => _downloadProgress = received / total);
+          setState(() => _downloadProgress = (received / total).clamp(0.0, 1.0));
         }
       }
+      await sink.flush();
       await sink.close();
-      client.close();
+      sink = null;
+      if (await file.exists()) await file.delete();
+      await partial.rename(file.path);
       await _refreshDownloaded();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-            content: Text('تم تنزيل السورة، ويمكنك سماعها دون إنترنت ✓')));
+          content: Text('تم تنزيل السورة، ويمكنك سماعها دون إنترنت ✓'),
+        ));
       }
     } catch (_) {
       if (mounted) {
-        setState(() => _error =
-            'فشل التنزيل. تأكد من اتصالك بالإنترنت وحاول مرة أخرى.');
+        setState(() => _error = 'فشل التنزيل. تأكد من اتصالك بالإنترنت وحاول مرة أخرى.');
       }
     } finally {
+      if (sink != null) await sink.close();
+      client.close();
+      if (partial != null && await partial.exists()) await partial.delete();
       if (mounted) setState(() => _downloadProgress = null);
     }
   }
 
   Future<void> _deleteDownload() async {
-    final file = await _fileFor((_selectedRecitation?.code ?? 'none').replaceAll('/', '_'), _surahNumber);
+    final file = await _fileFor(_safeFilePart(_selectedRecitation?.code ?? 'none'), _surahNumber);
     if (await file.exists()) await file.delete();
     await _refreshDownloaded();
   }
@@ -457,13 +511,42 @@ class _AudioPageState extends State<AudioPage> {
                 const SizedBox(height: 18),
                 if (_catalogLoading && _reciters.isEmpty)
                   const Center(child: Padding(padding: EdgeInsets.all(12), child: CircularProgressIndicator()))
-                else
-                  DropdownButtonFormField<String>(
-                    value: _selectedReciter?.code,
-                    decoration: const InputDecoration(labelText: 'القارئ', border: OutlineInputBorder()),
-                    items: [for (final r in _reciters) DropdownMenuItem(value: r.code, child: Text(r.name))],
-                    onChanged: (code) { final r = _reciters.where((e) => e.code == code).firstOrNull; if (r != null) _selectReciter(r); },
+                else ...[
+                  TextField(
+                    controller: _reciterSearchController,
+                    textDirection: TextDirection.rtl,
+                    decoration: InputDecoration(
+                      labelText: 'ابحث عن قارئ',
+                      hintText: 'اكتب اسم الشيخ...',
+                      prefixIcon: const Icon(Icons.search),
+                      suffixIcon: _reciterSearch.isEmpty ? null : IconButton(
+                        tooltip: 'مسح البحث',
+                        onPressed: () { _reciterSearchController.clear(); setState(() => _reciterSearch = ''); },
+                        icon: const Icon(Icons.close),
+                      ),
+                      border: const OutlineInputBorder(),
+                    ),
+                    onChanged: (value) => setState(() => _reciterSearch = value),
                   ),
+                  const SizedBox(height: 10),
+                  Builder(builder: (context) {
+                    final query = _normalArabic(_reciterSearch);
+                    final visibleReciters = _reciters.where((r) => query.isEmpty || _matchesArabicQuery(r.name, query)).toList();
+                    final selectedCode = visibleReciters.any((r) => r.code == _selectedReciter?.code) ? _selectedReciter?.code : null;
+                    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      Text('المتاح من المصدر: ${visibleReciters.length} قارئ', style: Theme.of(context).textTheme.bodySmall),
+                      const SizedBox(height: 5),
+                      if (visibleReciters.isEmpty)
+                        const Padding(padding: EdgeInsets.all(12), child: Text('لا توجد نتائج مطابقة. جرّب كتابة جزء من الاسم.', textAlign: TextAlign.center))
+                      else DropdownButtonFormField<String>(
+                        value: selectedCode,
+                        decoration: const InputDecoration(labelText: 'القارئ', border: OutlineInputBorder()),
+                        items: [for (final r in visibleReciters) DropdownMenuItem(value: r.code, child: Text(r.name, overflow: TextOverflow.ellipsis))],
+                        onChanged: (code) { final r = visibleReciters.where((e) => e.code == code).firstOrNull; if (r != null) _selectReciter(r); },
+                      ),
+                    ]);
+                  }),
+                ],
                 const SizedBox(height: 12),
                 if (_recitations.isNotEmpty)
                   DropdownButtonFormField<String>(
