@@ -20,7 +20,7 @@ class PrayerNotifications {
     const settings = InitializationSettings(
       android: AndroidInitializationSettings('@mipmap/ic_launcher'),
     );
-    await _plugin.initialize(settings: settings);
+    await _plugin.initialize(settings);
     _initialized = true;
   }
 
@@ -77,11 +77,11 @@ class PrayerNotifications {
         if (name == 'الشروق') continue;
         if (!instant.isAfter(nowUtc)) continue;
         await _plugin.zonedSchedule(
-          id: id++,
-          title: 'حان وقت صلاة $name',
-          body: 'حي على الصلاة — ${state.cityName}',
-          scheduledDate: tz.TZDateTime.from(instant, tz.UTC),
-          notificationDetails: details,
+          id++,
+          'حان وقت صلاة $name',
+          'حي على الصلاة — ${state.cityName}',
+          tz.TZDateTime.from(instant, tz.UTC),
+          details,
           androidScheduleMode: mode,
         );
         scheduled++;
