@@ -1,0 +1,153 @@
+name: Build Tareeq Alhuda APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+jobs:
+  android-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter stable
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install Android build platform
+        run: |
+          export PATH="$ANDROID_SDK_ROOT/cmdline-tools/latest/bin:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Verify required project files
+        run: |
+          test -f pubspec.yaml
+          test -f lib/main.dart
+          test -f assets/data/quran_uthmani.json
+          test -f assets/data/tafsir_muyassar.json
+
+      - name: Generate Android platform files
+        run: |
+          flutter create --platforms=android --project-name zad_al_muslim --org com.tareeqalhuda --no-pub "$RUNNER_TEMP/tareeq-scaffold"
+          cp -a "$RUNNER_TEMP/tareeq-scaffold/android" ./android
+
+      - name: Set app label and permissions
+        run: |
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          path = Path('android/app/src/main/AndroidManifest.xml')
+          ns = 'http://schemas.android.com/apk/res/android'
+          ET.register_namespace('android', ns)
+          tree = ET.parse(path)
+          root = tree.getroot()
+          app = root.find('application')
+          if app is None:
+              raise SystemExit('Android manifest has no application element')
+          app.set(f'{{{ns}}}label', 'طريق الهدى')
+          required = {
+              'android.permission.INTERNET',
+              'android.permission.ACCESS_FINE_LOCATION',
+              'android.permission.ACCESS_COARSE_LOCATION',
+          }
+          present = {e.get(f'{{{ns}}}name') for e in root.findall('uses-permission')}
+          insert_at = list(root).index(app)
+          for permission in sorted(required - present):
+              node = ET.Element('uses-permission')
+              node.set(f'{{{ns}}}name', permission)
+              root.insert(insert_at, node)
+              insert_at += 1
+          tree.write(path, encoding='utf-8', xml_declaration=True)
+          PY
+
+      - name: Enable desugaring and notification permissions
+        run: |
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          gradle = Path('android/app/build.gradle.kts')
+          text = gradle.read_text()
+          if 'isCoreLibraryDesugaringEnabled' not in text:
+              text = text.replace('compileOptions {', 'compileOptions {\n        isCoreLibraryDesugaringEnabled = true', 1)
+          if 'desugar_jdk_libs' not in text:
+              text += '\ndependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")\n}\n'
+          gradle.write_text(text)
+
+          path = Path('android/app/src/main/AndroidManifest.xml')
+          ns = 'http://schemas.android.com/apk/res/android'
+          ET.register_namespace('android', ns)
+          tree = ET.parse(path)
+          root = tree.getroot()
+          app = root.find('application')
+          required = {
+              'android.permission.POST_NOTIFICATIONS',
+              'android.permission.SCHEDULE_EXACT_ALARM',
+              'android.permission.RECEIVE_BOOT_COMPLETED',
+          }
+          present = {e.get(f'{{{ns}}}name') for e in root.findall('uses-permission')}
+          insert_at = list(root).index(app)
+          for permission in sorted(required - present):
+              node = ET.Element('uses-permission')
+              node.set(f'{{{ns}}}name', permission)
+              root.insert(insert_at, node)
+              insert_at += 1
+          receivers = {
+              'com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver': None,
+              'com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver': [
+                  'android.intent.action.BOOT_COMPLETED',
+                  'android.intent.action.MY_PACKAGE_REPLACED',
+                  'android.intent.action.QUICKBOOT_POWERON',
+              ],
+          }
+          existing = {e.get(f'{{{ns}}}name') for e in app.findall('receiver')}
+          for name, actions in receivers.items():
+              if name in existing:
+                  continue
+              rec = ET.SubElement(app, 'receiver')
+              rec.set(f'{{{ns}}}name', name)
+              rec.set(f'{{{ns}}}exported', 'false')
+              if actions:
+                  filt = ET.SubElement(rec, 'intent-filter')
+                  for action in actions:
+                      act = ET.SubElement(filt, 'action')
+                      act.set(f'{{{ns}}}name', action)
+          tree.write(path, encoding='utf-8', xml_declaration=True)
+          PY
+
+      - name: Resolve dependencies
+        run: flutter pub get
+
+      - name: Build release APK
+        run: |
+          set +e
+          flutter build apk --release --no-pub 2>&1 | tee /tmp/build.log
+          code=${PIPESTATUS[0]}
+          if [ $code -ne 0 ]; then
+            tail -n 60 /tmp/build.log | while IFS= read -r line; do echo "::error::$line"; done
+          fi
+          exit $code
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: tareeq-al-huda-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 14
