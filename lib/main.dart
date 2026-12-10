@@ -214,7 +214,7 @@ class _SplashGateState extends State<SplashGate>
                         opacity: _reveal.value,
                         child: Transform.scale(
                           scale: .92 + (.08 * _reveal.value),
-                          child: Image.memory(base64Decode(brandingImageBase64),
+                          child: Image.memory(base64Decode(tareeqAlhudaEmblemBase64),
                             fit: BoxFit.contain,
                             errorBuilder: (context, error, stackTrace) =>
                                 const Icon(Icons.mosque,
@@ -364,7 +364,13 @@ class _MainShellState extends State<MainShell> {
     ];
     return Scaffold(
       body: SafeArea(child: pages[_selected]),
-      bottomNavigationBar: NavigationBar(
+      bottomNavigationBar: NavigationBarTheme(
+        data: NavigationBarThemeData(
+          iconTheme: WidgetStateProperty.resolveWith((states) => IconThemeData(
+            color: states.contains(WidgetState.selected) ? forest : const Color(0xFF7B827D),
+          )),
+        ),
+        child: NavigationBar(
         height: 72,
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.transparent,
@@ -372,9 +378,6 @@ class _MainShellState extends State<MainShell> {
           color: states.contains(WidgetState.selected) ? forest : const Color(0xFF7B827D),
           fontWeight: states.contains(WidgetState.selected) ? FontWeight.bold : FontWeight.w500,
           fontSize: 11,
-        )),
-        iconTheme: WidgetStateProperty.resolveWith((states) => IconThemeData(
-          color: states.contains(WidgetState.selected) ? forest : const Color(0xFF7B827D),
         )),
         selectedIndex: _selected,
         onDestinationSelected: (v) => setState(() => _selected = v),
@@ -401,6 +404,7 @@ class _MainShellState extends State<MainShell> {
               selectedIcon: Icon(Icons.more_horiz),
               label: 'المزيد'),
         ],
+        ),
       ),
     );
   }
@@ -436,7 +440,7 @@ class HomePage extends StatelessWidget {
               centerTitle: false,
               titlePadding: const EdgeInsetsDirectional.only(start: 18, bottom: 15),
               title: Row(mainAxisSize: MainAxisSize.min, children: [
-                Image.memory(base64Decode(brandingImageBase64),
+                Image.memory(base64Decode(tareeqAlhudaEmblemBase64),
                   width: 34, height: 34, fit: BoxFit.contain,
                   errorBuilder: (_, __, ___) => const Icon(Icons.mosque, color: goldSoft, size: 30)),
                 const SizedBox(width: 8),
