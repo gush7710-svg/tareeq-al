@@ -9,6 +9,7 @@ import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
 import 'core.dart';
+import 'notifications.dart';
 
 bool _tzReady = false;
 void ensureTimeZones() {
@@ -162,11 +163,23 @@ class _PrayerTimesCardState extends State<PrayerTimesCard> {
               children: [
                 const Icon(Icons.access_time, color: goldSoft),
                 const SizedBox(width: 8),
-                Text('مواقيت الصلاة — ${state.cityName}',
-                    style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 17,
-                        fontWeight: FontWeight.bold)),
+                Expanded(
+                  child: Text('مواقيت الصلاة — ${state.cityName}',
+                      style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 17,
+                          fontWeight: FontWeight.bold)),
+                ),
+                IconButton(
+                  tooltip: 'إعدادات الصلاة',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => PrayerSettingsPage(state: state),
+                    ),
+                  ),
+                  icon: const Icon(Icons.tune, color: goldSoft),
+                ),
               ],
             ),
             const SizedBox(height: 8),
@@ -214,6 +227,166 @@ class _PrayerTimesCardState extends State<PrayerTimesCard> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+
+class PrayerSettingsPage extends StatefulWidget {
+  final AppState state;
+  const PrayerSettingsPage({super.key, required this.state});
+
+  @override
+  State<PrayerSettingsPage> createState() => _PrayerSettingsPageState();
+}
+
+class _PrayerSettingsPageState extends State<PrayerSettingsPage> {
+  String _query = '';
+  bool _locating = false;
+
+  Future<void> _setGps() async {
+    setState(() => _locating = true);
+    final error = await useGpsLocation(widget.state);
+    if (!mounted) return;
+    setState(() => _locating = false);
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(error ?? 'تم تحديث موقعك وحساب المواقيت من جديد.'),
+    ));
+  }
+
+  void _chooseCity() async {
+    final selected = await showModalBottomSheet<City>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (context, updateSheet) {
+          final cities = egyptCities
+              .where((c) => c.name.contains(_query.trim()))
+              .toList();
+          return SafeArea(
+            child: Padding(
+              padding: EdgeInsets.only(
+                left: 16, right: 16, top: 4,
+                bottom: MediaQuery.of(context).viewInsets.bottom + 16,
+              ),
+              child: SizedBox(
+                height: MediaQuery.of(context).size.height * .65,
+                child: Column(
+                  children: [
+                    const Text('اختر مدينتك', style: TextStyle(
+                      fontSize: 19, fontWeight: FontWeight.bold, color: forest)),
+                    const SizedBox(height: 12),
+                    TextField(
+                      autofocus: true,
+                      decoration: const InputDecoration(
+                        prefixIcon: Icon(Icons.search),
+                        hintText: 'ابحث عن محافظة أو مدينة',
+                        border: OutlineInputBorder(),
+                      ),
+                      onChanged: (v) => updateSheet(() => _query = v),
+                    ),
+                    const SizedBox(height: 8),
+                    Expanded(
+                      child: ListView.builder(
+                        itemCount: cities.length,
+                        itemBuilder: (_, i) => ListTile(
+                          leading: const Icon(Icons.location_city, color: forest),
+                          title: Text(cities[i].name),
+                          trailing: widget.state.cityName == cities[i].name
+                              ? const Icon(Icons.check_circle, color: forest)
+                              : null,
+                          onTap: () => Navigator.pop(sheetContext, cities[i]),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+    _query = '';
+    if (selected != null) widget.state.setCity(selected);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = widget.state;
+    return Scaffold(
+      appBar: AppBar(title: const Text('إعدادات مواقيت الصلاة')),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Text('موقع حساب الصلاة', style: TextStyle(
+                  color: forest, fontSize: 17, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 6),
+                Text('الموقع الحالي: ${state.cityName}', style: const TextStyle(fontSize: 15)),
+                const SizedBox(height: 12),
+                SizedBox(width: double.infinity, child: OutlinedButton.icon(
+                  onPressed: _locating ? null : _chooseCity,
+                  icon: const Icon(Icons.location_city),
+                  label: const Text('اختيار المدينة يدويًا'),
+                )),
+                SizedBox(width: double.infinity, child: FilledButton.icon(
+                  onPressed: _locating ? null : _setGps,
+                  icon: _locating
+                      ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                      : const Icon(Icons.my_location),
+                  label: Text(_locating ? 'جارٍ تحديد الموقع…' : 'استخدام موقعي الحالي'),
+                )),
+                const Text('لن يتم استخدام موقعك إلا بعد منح إذن الهاتف.',
+                  style: TextStyle(color: Colors.grey, fontSize: 12)),
+              ]),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Card(child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('طريقة حساب المواقيت', style: TextStyle(
+                color: forest, fontSize: 17, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 8),
+              DropdownButtonFormField<String>(
+                value: calculationMethods.containsKey(state.method) ? state.method : 'egyptian',
+                isExpanded: true,
+                decoration: const InputDecoration(border: OutlineInputBorder()),
+                items: calculationMethods.entries.map((e) => DropdownMenuItem(
+                  value: e.key, child: Text(e.value, overflow: TextOverflow.ellipsis),
+                )).toList(),
+                onChanged: (v) { if (v != null) state.setMethod(v); },
+              ),
+              const SizedBox(height: 8),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('حساب العصر بالمذهب الحنفي'),
+                subtitle: const Text('أوقفه للحساب الشافعي والمالكي والحنبلي.'),
+                value: state.hanafiAsr,
+                onChanged: state.setHanafi,
+              ),
+            ]),
+          )),
+          const SizedBox(height: 12),
+          Card(child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: NotificationsSettingsSection(state: state),
+          )),
+          const SizedBox(height: 12),
+          const Card(child: Padding(
+            padding: EdgeInsets.all(16),
+            child: Text(
+              'المواقيت تُحسب فلكيًا على الجهاز. قد تختلف دقائق قليلة حسب الإحداثيات الدقيقة والجهة المحلية المعتمدة؛ راجع تقويم مسجدك عند الحاجة.',
+              style: TextStyle(height: 1.7),
+            ),
+          )),
+        ],
       ),
     );
   }

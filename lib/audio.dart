@@ -12,33 +12,14 @@ import 'quran.dart';
 
 /// دليل الأسماء المطلوبة. لا نعرض قارئًا على أنه متاح إلا إذا أعاده مصدر الصوت.
 const List<String> featuredReciterNames = [
-  // القراء الأساسيون
   'عبدالباسط عبدالصمد', 'محمد صديق المنشاوي', 'محمود خليل الحصري',
   'مصطفى إسماعيل', 'محمود علي البنا', 'أبو العينين شعيشع', 'محمد رفعت',
   'كامل يوسف البهتيمي', 'طه الفشني', 'عبدالعظيم زاهر',
-  'مشاري العفاسي', 'مشاري راشد العفاسي', 'ماهر المعيقلي', 'عبدالرحمن السديس',
-  'سعود الشريم', 'ياسر الدوسري', 'فارس عباد', 'هاني الرفاعي', 'أحمد العجمي',
-  'إدريس أبكر', 'ناصر القطامي', 'عبدالمحسن القاسم', 'بندر بليلة', 'بدر بليلة',
-  'علي جابر', 'عبدالله بصفر', 'عبدالرحمن مسعد', 'إسلام صبحي',
-  'عبدالرحمن محسن', 'هزاع البلوشي', 'محمد اللحيدان', 'عمر هشام العربي',
-  'محمد ديبيروف',
-  // الأسماء الإضافية التي طلب المستخدم إدراجها
-  'إبراهيم الأخضر', 'إبراهيم الجبري', 'إبراهيم الدوسري', 'إبراهيم كسيدان',
-  'أحمد السويلم', 'أحمد الحواشي', 'أحمد خليل شاهين', 'أحمد النفيس',
-  'أحمد الطرابلسي', 'أحمد تبيش', 'أحمد عامر', 'أحمد صابر', 'أنس العمادي',
-  'بدر التركي', 'بيشه وا قادر الكردي', 'توفيق الصايغ', 'جمال شاكر عبدالله',
-  'جمعان العصيمي', 'حاتم فريد الواعر', 'حسن صالح', 'خالد الجليل',
-  'خالد القحطاني', 'خالد عبدالكافي', 'خالد المهنا', 'خالد كريمي',
-  'خليفة الطنيجي', 'رائد الداعس', 'زكي داغستاني', 'سعد الغامدي',
-  'سعد المقرن', 'سهيل ياسين', 'سلمان الصديق', 'سيد أحمد هاشمي',
-  'سيد رمضان', 'صالح آل طالب', 'صالح الشمراني', 'صلاح الهاشم',
-  'صلاح با عثمان', 'صلاح البدير', 'طارق عبدالغني دعوب', 'عبدالرشيد صوفي',
-  'عبدالرحمن العوسي', 'عبدالرحمن الشحات', 'عبدالعزيز الأحمد',
-  'عبدالعزيز الزهراني', 'عبدالله العجمي', 'عبدالله الكندري',
-  'عبدالله الخليف', 'عبدالله بن عون', 'علي حجاج السويسي', 'عمر القزابري',
-  'فؤاد المخزومي', 'فيصل الهاجري', 'ماهر شخاشيرو', 'محمد أيوب',
-  'محمد صالح عالم شاه', 'محمود الشيمي', 'محمود الرفاعي', 'مروان العكري',
-  'هاشم أبو دلال', 'ياسر القرشي', 'ياسر المزروعي', 'وليد الناجي', 'وديع اليمني',
+  'مشاري راشد العفاسي', 'ماهر المعيقلي', 'عبدالرحمن السديس', 'سعود الشريم',
+  'ياسر الدوسري', 'فارس عباد', 'هاني الرفاعي', 'أحمد العجمي', 'إدريس أبكر',
+  'ناصر القطامي', 'عبدالمحسن القاسم', 'بندر بليلة', 'علي جابر', 'عبدالله بصفر',
+  'عبدالرحمن مسعد', 'إسلام صبحي', 'عبدالرحمن محسن', 'هزاع البلوشي',
+  'محمد اللحيدان', 'عمر هشام العربي', 'محمد ديبيروف',
 ];
 
 const String _apiBase = 'https://api.mp3quran.net/v4';
@@ -49,6 +30,16 @@ class AudioReciter {
   const AudioReciter(this.code, this.name);
   factory AudioReciter.fromJson(Map<String, dynamic> j) =>
       AudioReciter(j['code'] as String, j['name'] as String? ?? 'قارئ');
+}
+
+class AudioRadioStation {
+  final String name;
+  final String url;
+  const AudioRadioStation(this.name, this.url);
+  factory AudioRadioStation.fromJson(Map<String, dynamic> j) => AudioRadioStation(
+    (j['name'] ?? j['radio_name'] ?? j['title'] ?? 'إذاعة إسلامية').toString(),
+    (j['url'] ?? j['radio_url'] ?? j['radioUrl'] ?? '').toString(),
+  );
 }
 
 class AudioRecitation {
@@ -94,12 +85,18 @@ class _AudioPageState extends State<AudioPage> {
   Timer? _sleepTimer;
   DateTime? _sleepEndsAt;
   int? _sleepMinutes;
+  bool _radioMode = false;
+  bool _radioLoading = true;
+  List<AudioRadioStation> _radioStations = [];
+  String? _radioError;
+  AudioRadioStation? _selectedRadio;
 
   @override
   void initState() {
     super.initState();
     _refreshDownloaded();
     _loadReciters();
+    _loadRadios();
   }
 
   @override
@@ -114,6 +111,82 @@ class _AudioPageState extends State<AudioPage> {
     final response = await _client.get(Uri.parse('$_apiBase$path'), headers: {'Accept-Language': 'ar'}).timeout(const Duration(seconds: 25));
     if (response.statusCode != 200) throw HttpException('HTTP ${response.statusCode}');
     return jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
+  }
+
+  Future<void> _loadRadios() async {
+    try {
+      final json = await _getJson('/radios?language=ar');
+      final rows = (json['data'] as List? ?? []).whereType<Map<String, dynamic>>();
+      final stations = rows.map(AudioRadioStation.fromJson)
+          .where((r) => r.url.startsWith('http')).toList();
+      if (!mounted) return;
+      setState(() {
+        _radioStations = stations;
+        _radioLoading = false;
+        if (_selectedRadio == null && stations.isNotEmpty) _selectedRadio = stations.first;
+      });
+    } catch (_) {
+      if (mounted) setState(() {
+        _radioLoading = false;
+        _radioError = 'تعذّر تحميل الإذاعات الآن. تحقق من الإنترنت وحاول مرة أخرى.';
+      });
+    }
+  }
+
+  Future<void> _playRadio(AudioRadioStation station) async {
+    setState(() { _loading = true; _error = null; _selectedRadio = station; });
+    try {
+      await _player.setUrl(station.url);
+      await _player.play();
+    } catch (_) {
+      if (mounted) setState(() => _radioError = 'تعذّر تشغيل هذه الإذاعة. قد يكون البث متوقفًا مؤقتًا.');
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Widget _buildRadioView() {
+    if (_radioLoading) return const Center(child: CircularProgressIndicator());
+    if (_radioStations.isEmpty) return Center(child: Padding(
+      padding: const EdgeInsets.all(24),
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        const Icon(Icons.radio_rounded, size: 52, color: forest),
+        const SizedBox(height: 12),
+        Text(_radioError ?? 'لا توجد إذاعات متاحة حاليًا', textAlign: TextAlign.center),
+        const SizedBox(height: 12),
+        OutlinedButton.icon(onPressed: () { setState(() { _radioLoading = true; _radioError = null; }); _loadRadios(); }, icon: const Icon(Icons.refresh), label: const Text('إعادة المحاولة')),
+      ]),
+    ));
+    return ListView(padding: const EdgeInsets.all(16), children: [
+      Container(padding: const EdgeInsets.all(20), decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(22),
+        gradient: const LinearGradient(colors: [forest, Color(0xFF123B32)]),
+      ), child: const Column(children: [
+        Icon(Icons.radio_rounded, size: 46, color: Color(0xFFE5C477)),
+        SizedBox(height: 8),
+        Text('إذاعات طريق الهدى', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold)),
+        Text('استمع للبث المباشر عبر الإنترنت', style: TextStyle(color: Colors.white70)),
+      ])),
+      const SizedBox(height: 14),
+      if (_radioError != null) Padding(padding: const EdgeInsets.all(8), child: Text(_radioError!, style: const TextStyle(color: Colors.red))),
+      for (final station in _radioStations) Card(
+        child: ListTile(
+          leading: const CircleAvatar(backgroundColor: Color(0xFFE8D9AC), child: Icon(Icons.radio, color: forest)),
+          title: Text(station.name, maxLines: 2, overflow: TextOverflow.ellipsis),
+          subtitle: Text(identical(station, _selectedRadio) ? 'المحطة المختارة' : 'بث مباشر'),
+          trailing: IconButton(
+            tooltip: 'استمع',
+            icon: Icon(_selectedRadio?.url == station.url && _player.playing ? Icons.pause_circle_filled : Icons.play_circle_fill, color: forest, size: 34),
+            onPressed: _loading ? null : () async {
+              if (_selectedRadio?.url == station.url && _player.playing) { await _player.pause(); setState(() {}); }
+              else { await _playRadio(station); }
+            },
+          ),
+          onTap: () => _playRadio(station),
+        ),
+      ),
+      const Padding(padding: EdgeInsets.all(8), child: Text('تعتمد قائمة الإذاعات وروابط البث على المصدر الخارجي، وقد تتغير الإتاحة أو تتوقف بعض المحطات. يلزم اتصال بالإنترنت.', style: TextStyle(color: Colors.grey, fontSize: 12, height: 1.6))),
+    ]);
   }
 
   Future<void> _loadReciters() async {
@@ -313,12 +386,46 @@ class _AudioPageState extends State<AudioPage> {
     return '$m:$s';
   }
 
+  Future<void> _changeSurah(int direction) async {
+    final available = (_selectedRecitation?.surahs ?? <int>[]).toList()..sort();
+    if (available.isEmpty) return;
+    final currentIndex = available.indexOf(_surahNumber);
+    final nextIndex = currentIndex < 0
+        ? available.indexWhere((n) => direction > 0 ? n > _surahNumber : n < _surahNumber)
+        : currentIndex + direction;
+    if (nextIndex < 0 || nextIndex >= available.length) return;
+    setState(() => _surahNumber = available[nextIndex]);
+    await _player.stop();
+    await _play();
+  }
+
+  Future<void> _seekBy(int seconds) async {
+    final target = _player.position + Duration(seconds: seconds);
+    final duration = _player.duration;
+    var bounded = target < Duration.zero ? Duration.zero : target;
+    if (duration != null && bounded > duration) bounded = duration;
+    await _player.seek(bounded);
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = widget.state;
     return Scaffold(
       appBar: AppBar(title: const Text('استمع للقرآن')),
-      body: FutureBuilder<List<Surah>>(
+      body: Column(children: [
+        Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 4), child: SegmentedButton<bool>(
+          segments: const [
+            ButtonSegment(value: false, label: Text('القرآن'), icon: Icon(Icons.menu_book_rounded)),
+            ButtonSegment(value: true, label: Text('الإذاعات'), icon: Icon(Icons.radio_rounded)),
+          ],
+          selected: {_radioMode},
+          onSelectionChanged: (v) async {
+            final radio = v.first;
+            if (radio) await _player.stop();
+            setState(() => _radioMode = radio);
+          },
+        )),
+        Expanded(child: _radioMode ? _buildRadioView() : FutureBuilder<List<Surah>>(
         future: QuranRepository.load(),
         builder: (context, snapshot) {
           final surahs = snapshot.data;
@@ -327,8 +434,27 @@ class _AudioPageState extends State<AudioPage> {
             builder: (context, _) => ListView(
               padding: const EdgeInsets.all(20),
               children: [
-                const Icon(Icons.headphones, size: 56, color: forest),
-                const SizedBox(height: 16),
+                Container(
+                  padding: const EdgeInsets.symmetric(vertical: 26, horizontal: 18),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(24),
+                    gradient: const LinearGradient(
+                      begin: Alignment.topRight,
+                      end: Alignment.bottomLeft,
+                      colors: [forest, Color(0xFF123B32)],
+                    ),
+                    boxShadow: [BoxShadow(color: forest.withValues(alpha: .18), blurRadius: 18, offset: const Offset(0, 8))],
+                  ),
+                  child: Column(children: [
+                    const Icon(Icons.menu_book_rounded, size: 48, color: Color(0xFFE5C477)),
+                    const SizedBox(height: 10),
+                    Text(surahs == null ? 'رحاب القرآن' : (surahs.where((e) => e.number == _surahNumber).firstOrNull?.name ?? 'رحاب القرآن'),
+                      style: const TextStyle(color: Colors.white, fontSize: 23, fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 5),
+                    const Text('استمع بتدبّر وطمأنينة', style: TextStyle(color: Colors.white70)),
+                  ]),
+                ),
+                const SizedBox(height: 18),
                 if (_catalogLoading && _reciters.isEmpty)
                   const Center(child: Padding(padding: EdgeInsets.all(12), child: CircularProgressIndicator()))
                 else
@@ -374,8 +500,7 @@ class _AudioPageState extends State<AudioPage> {
                           iconSize: 40,
                           icon: const Icon(Icons.replay_10),
                           tooltip: 'رجوع 10 ثوانٍ',
-                          onPressed: () => _player.seek(
-                              _player.position - const Duration(seconds: 10)),
+                          onPressed: () => _seekBy(-10),
                         ),
                         FilledButton(
                           style: FilledButton.styleFrom(
@@ -398,14 +523,32 @@ class _AudioPageState extends State<AudioPage> {
                           iconSize: 40,
                           icon: const Icon(Icons.forward_10),
                           tooltip: 'تقديم 10 ثوانٍ',
-                          onPressed: () => _player.seek(
-                              _player.position + const Duration(seconds: 10)),
+                          onPressed: () => _seekBy(10),
                         ),
                       ],
                     );
                   },
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 6),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    TextButton.icon(
+                      onPressed: (_selectedRecitation?.surahs.any((n) => n < _surahNumber) ?? false)
+                          ? () => _changeSurah(-1) : null,
+                      icon: const Icon(Icons.skip_previous_rounded),
+                      label: const Text('السورة السابقة'),
+                    ),
+                    const SizedBox(width: 12),
+                    TextButton.icon(
+                      onPressed: (_selectedRecitation?.surahs.any((n) => n > _surahNumber) ?? false)
+                          ? () => _changeSurah(1) : null,
+                      icon: const Icon(Icons.skip_next_rounded),
+                      label: const Text('السورة التالية'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
                 StreamBuilder<Duration>(
                   stream: _player.positionStream,
                   builder: (context, snap) {
@@ -507,7 +650,8 @@ class _AudioPageState extends State<AudioPage> {
             ),
           );
         },
-      ),
+      )),
+      ]),
     );
   }
 }

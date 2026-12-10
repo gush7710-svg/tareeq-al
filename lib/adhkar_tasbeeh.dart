@@ -31,7 +31,14 @@ class AdhkarPage extends StatelessWidget {
                   title: Text(cat.title,
                       style: const TextStyle(fontWeight: FontWeight.bold)),
                   subtitle: Text(_progressText(cat)),
-                  trailing: const Icon(Icons.chevron_left),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _CategoryProgress(category: cat, state: state),
+                      const SizedBox(width: 8),
+                      const Icon(Icons.chevron_left),
+                    ],
+                  ),
                   onTap: () => Navigator.of(context).push(MaterialPageRoute(
                     builder: (_) =>
                         AdhkarCategoryPage(state: state, category: cat),
@@ -68,7 +75,20 @@ class AdhkarCategoryPage extends StatelessWidget {
           IconButton(
             icon: const Icon(Icons.restart_alt),
             tooltip: 'تصفير تقدّم اليوم',
-            onPressed: () => state.resetAdhkarCategory(category.id),
+            onPressed: () async {
+              final confirmed = await showDialog<bool>(
+                context: context,
+                builder: (dialogContext) => AlertDialog(
+                  title: const Text('تصفير التقدّم؟'),
+                  content: const Text('سيتم تصفير عدّاد هذه المجموعة لليوم فقط.'),
+                  actions: [
+                    TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('إلغاء')),
+                    FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('تصفير')),
+                  ],
+                ),
+              );
+              if (confirmed == true) state.resetAdhkarCategory(category.id);
+            },
           ),
         ],
       ),
@@ -100,18 +120,18 @@ class AdhkarCategoryPage extends StatelessWidget {
                     Row(
                       children: [
                         Expanded(
-                          child: LinearProgressIndicator(
-                            value: dhikr.count == 0
-                                ? 1
-                                : done / dhikr.count,
-                            color: forest,
-                            backgroundColor: gold.withValues(alpha: 0.25),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(20),
+                            child: LinearProgressIndicator(
+                              minHeight: 8,
+                              value: (done / dhikr.count).clamp(0.0, 1.0),
+                              color: complete ? Colors.green : forest,
+                              backgroundColor: gold.withValues(alpha: 0.22),
+                            ),
                           ),
                         ),
                         const SizedBox(width: 12),
-                        Text('$done / ${dhikr.count}',
-                            style:
-                                const TextStyle(fontWeight: FontWeight.bold)),
+                        _DhikrCounter(done: done, target: dhikr.count),
                       ],
                     ),
                     const SizedBox(height: 10),
@@ -243,6 +263,51 @@ class TasbeehPage extends StatelessWidget {
           );
         },
       ),
+    );
+  }
+}
+
+
+class _CategoryProgress extends StatelessWidget {
+  final AdhkarCategory category;
+  final AppState state;
+  const _CategoryProgress({required this.category, required this.state});
+
+  @override
+  Widget build(BuildContext context) {
+    final total = category.items.fold<int>(0, (sum, item) => sum + item.count);
+    final done = category.items.asMap().entries.fold<int>(
+      0, (sum, entry) => sum + state.adhkarDone(category.id, entry.key).clamp(0, entry.value.count));
+    final value = total == 0 ? 0.0 : done / total;
+    return SizedBox(
+      width: 42,
+      height: 42,
+      child: Stack(alignment: Alignment.center, children: [
+        CircularProgressIndicator(value: value, strokeWidth: 4,
+          backgroundColor: gold.withValues(alpha: 0.22), color: forest),
+        Text('${(value * 100).round()}%', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
+      ]),
+    );
+  }
+}
+
+class _DhikrCounter extends StatelessWidget {
+  final int done;
+  final int target;
+  const _DhikrCounter({required this.done, required this.target});
+
+  @override
+  Widget build(BuildContext context) {
+    final value = target <= 0 ? 0.0 : (done / target).clamp(0.0, 1.0);
+    return SizedBox(
+      width: 48,
+      height: 48,
+      child: Stack(alignment: Alignment.center, children: [
+        CircularProgressIndicator(value: value, strokeWidth: 4,
+          backgroundColor: gold.withValues(alpha: 0.22),
+          color: done >= target ? Colors.green : forest),
+        FittedBox(child: Text('$done/$target', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold))),
+      ]),
     );
   }
 }

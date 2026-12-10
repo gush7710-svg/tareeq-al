@@ -270,8 +270,9 @@ class AppState extends ChangeNotifier {
 
   Map<String, int> adhkarProgress = {}; // "category:index" -> عدد منجز
   String adhkarDate = '';
-  Map<String, bool> dailyGoodDeeds = {};
-  String dailyGoodDeedsDate = '';
+  String worshipLogDate = '';
+  Set<String> worshipLog = {}; // تسجيل شخصي اختياري لليوم الحالي
+  Map<String, List<String>> worshipHistory = {}; // سجل آخر 30 يومًا
 
   String reciterId = 'ar.alafasy';
   double quranFontSize = 26;
@@ -309,12 +310,14 @@ class AppState extends ChangeNotifier {
     tasbeehTarget = p.getInt('tasbeehTarget') ?? 33;
     tasbeehDhikrIndex = p.getInt('tasbeehDhikrIndex') ?? 0;
     adhkarDate = p.getString('adhkarDate') ?? '';
-    dailyGoodDeedsDate = p.getString('dailyGoodDeedsDate') ?? '';
-    final deedsRaw = p.getString('dailyGoodDeeds');
-    if (deedsRaw != null) {
+    worshipLogDate = p.getString('worshipLogDate') ?? '';
+    worshipLog = (p.getStringList('worshipLog') ?? []).toSet();
+    final rawHistory = p.getString('worshipHistory');
+    if (rawHistory != null) {
       try {
-        dailyGoodDeeds = (jsonDecode(deedsRaw) as Map).map((k, v) => MapEntry(k.toString(), v == true));
-      } catch (_) { dailyGoodDeeds = {}; }
+        worshipHistory = (jsonDecode(rawHistory) as Map).map((k, v) =>
+            MapEntry(k.toString(), (v as List).map((e) => e.toString()).toList()));
+      } catch (_) { worshipHistory = {}; }
     }
     final raw = p.getString('adhkarProgress');
     if (raw != null) {
@@ -331,10 +334,24 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  String get _today {
-    final n = DateTime.now();
-    return '${n.year}-${n.month}-${n.day}';
+  String get _today => _dateKey(DateTime.now());
+
+  String _dateKey(DateTime d) =>
+      '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+  Future<void> _saveWorshipHistory() async {
+    final p = _prefs ??= await SharedPreferences.getInstance();
+    await p.setString('worshipHistory', jsonEncode(worshipHistory));
   }
+
+  int worshipCountFor(DateTime day) =>
+      (worshipHistory[_dateKey(day)] ?? const <String>[]).length;
+
+  List<int> get weeklyWorshipCounts => List.generate(7, (i) {
+    final day = DateTime.now().subtract(Duration(days: 6 - i));
+    return _dateKey(day) == worshipLogDate
+        ? worshipLog.length : worshipCountFor(day);
+  });
 
   void _rollDayIfNeeded() {
     if (adhkarDate != _today) {
@@ -343,11 +360,21 @@ class AppState extends ChangeNotifier {
       adhkarProgress = {};
       _saveAdhkar();
     }
-    if (dailyGoodDeedsDate != _today) {
-      dailyGoodDeedsDate = _today;
-      dailyGoodDeeds = {};
-      _prefs?.setString('dailyGoodDeedsDate', dailyGoodDeedsDate);
-      _prefs?.setString('dailyGoodDeeds', jsonEncode(dailyGoodDeeds));
+    if (worshipLogDate != _today) {
+      if (worshipLogDate.isNotEmpty) {
+        worshipHistory[worshipLogDate] = worshipLog.toList();
+        final cutoff = DateTime.now().subtract(const Duration(days: 30));
+        worshipHistory.removeWhere((key, value) {
+          final parts = key.split('-').map(int.tryParse).toList();
+          if (parts.length != 3 || parts.any((v) => v == null)) return true;
+          return DateTime(parts[0]!, parts[1]!, parts[2]!).isBefore(cutoff);
+        });
+        _saveWorshipHistory();
+      }
+      worshipLogDate = _today;
+      worshipLog = {};
+      _set('worshipLogDate', worshipLogDate);
+      _set('worshipLog', <String>[]);
     }
     if (todayReadDate != _today) {
       todayReadDate = _today;
@@ -435,11 +462,17 @@ class AppState extends ChangeNotifier {
     setLastPosition(surah, ayah, globalAyah);
   }
 
-  void setDailyGoodDeed(String id, bool done) {
+  void toggleWorshipLog(String key) {
     _rollDayIfNeeded();
-    dailyGoodDeeds[id] = done;
-    _set('dailyGoodDeeds', jsonEncode(dailyGoodDeeds));
-    _set('dailyGoodDeedsDate', dailyGoodDeedsDate);
+    if (worshipLog.contains(key)) {
+      worshipLog.remove(key);
+    } else {
+      worshipLog.add(key);
+    }
+    _set('worshipLogDate', worshipLogDate);
+    _set('worshipLog', worshipLog.toList());
+    worshipHistory[worshipLogDate] = worshipLog.toList();
+    _saveWorshipHistory();
     notifyListeners();
   }
 

@@ -1,24 +1,31 @@
-import 'dart:math' as math;
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'adhkar_tasbeeh.dart';
+import 'branding_image.dart';
 import 'audio.dart';
-import 'supplications_hadith.dart';
 import 'core.dart';
+import 'more.dart';
+import 'prayer.dart';
+import 'quran.dart';
+import 'notifications.dart';
+import 'asma_ul_husna.dart';
+import 'supplications_hadith.dart';
 import 'daily_hadith.dart';
 import 'kids.dart';
 import 'islamic_library.dart';
-import 'more.dart';
 import 'nasheed_library.dart';
-import 'prayer.dart';
-import 'quran.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final state = AppState();
   await state.load();
+  await PrayerNotifications.init();
+  if (state.notificationsEnabled) {
+    await PrayerNotifications.schedule(state);
+  }
   runApp(ZadAlMuslimApp(state: state));
 }
 
@@ -149,10 +156,17 @@ class _SplashGateState extends State<SplashGate>
                     SizedBox(
                       width: 230,
                       height: 245,
-                      child: CustomPaint(
-                        painter: _HudaEmblemPainter(
-                          progress: _reveal.value,
-                          glow: _glow.value,
+                      child: Opacity(
+                        opacity: _reveal.value,
+                        child: Transform.scale(
+                          scale: .92 + (.08 * _reveal.value),
+                          child: Image.memory(
+                            base64Decode(tareeqAlhudaEmblemBase64),
+                            fit: BoxFit.contain,
+                            errorBuilder: (context, error, stackTrace) =>
+                                const Icon(Icons.mosque,
+                                    size: 150, color: Color(0xFFE5C77A)),
+                          ),
                         ),
                       ),
                     ),
@@ -243,91 +257,6 @@ class _SplashGateState extends State<SplashGate>
       ),
     );
   }
-}
-
-class _HudaEmblemPainter extends CustomPainter {
-  final double progress;
-  final double glow;
-  const _HudaEmblemPainter({required this.progress, required this.glow});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final c = Offset(size.width / 2, size.height * .48);
-    final gold = const Color(0xFFE5C77A);
-    final pale = const Color(0xFFFFF1C9);
-    final ringRect = Rect.fromCircle(center: c, radius: 83);
-    final ring = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.35
-      ..color = gold.withValues(alpha: .72 * progress);
-    canvas.drawArc(ringRect, -math.pi / 2, math.pi * 2 * progress, false, ring);
-    canvas.drawCircle(c, 72, Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1
-      ..color = gold.withValues(alpha: .22 * progress));
-
-    // A custom mihrab doorway: the lighted path is the app's visual signature.
-    final arch = Path()
-      ..moveTo(c.dx - 49, c.dy + 55)
-      ..lineTo(c.dx - 49, c.dy - 12)
-      ..cubicTo(c.dx - 49, c.dy - 67, c.dx + 49, c.dy - 67, c.dx + 49, c.dy - 12)
-      ..lineTo(c.dx + 49, c.dy + 55);
-    final archPaint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 3
-      ..strokeCap = StrokeCap.round
-      ..color = pale.withValues(alpha: progress);
-    canvas.drawPath(arch, archPaint);
-
-    final inner = Path()
-      ..moveTo(c.dx - 34, c.dy + 55)
-      ..lineTo(c.dx - 34, c.dy - 10)
-      ..cubicTo(c.dx - 34, c.dy - 47, c.dx + 34, c.dy - 47, c.dx + 34, c.dy - 10)
-      ..lineTo(c.dx + 34, c.dy + 55);
-    canvas.drawPath(inner, Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1
-      ..color = gold.withValues(alpha: .62 * progress));
-
-    final path = Path()
-      ..moveTo(c.dx, c.dy + 72)
-      ..cubicTo(c.dx - 8, c.dy + 35, c.dx + 22, c.dy + 14, c.dx + 2, c.dy - 4)
-      ..cubicTo(c.dx - 13, c.dy - 20, c.dx - 1, c.dy - 37, c.dx + 1, c.dy - 48);
-    final metric = path.computeMetrics().isEmpty ? null : path.computeMetrics().first;
-    if (metric != null) {
-      final lightPath = metric.extractPath(0, metric.length * progress);
-      canvas.drawPath(lightPath, Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 3.2
-        ..strokeCap = StrokeCap.round
-        ..color = gold
-        ..maskFilter = MaskFilter.blur(BlurStyle.normal, 2 + glow * 8));
-      canvas.drawPath(lightPath, Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.5
-        ..strokeCap = StrokeCap.round
-        ..color = pale.withValues(alpha: progress));
-    }
-    final star = Offset(c.dx + 1, c.dy - 49);
-    canvas.drawCircle(star, 4 + glow * 3, Paint()
-      ..color = pale.withValues(alpha: progress)
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 7));
-    canvas.drawCircle(star, 2.3, Paint()..color = pale.withValues(alpha: progress));
-
-    // Small side stars appear as the emblem draws itself.
-    for (final p in [
-      Offset(c.dx - 67, c.dy - 34),
-      Offset(c.dx + 67, c.dy - 34),
-      Offset(c.dx - 61, c.dy + 42),
-      Offset(c.dx + 61, c.dy + 42),
-    ]) {
-      canvas.drawCircle(p, 1.8, Paint()..color = gold.withValues(alpha: .8 * progress));
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _HudaEmblemPainter oldDelegate) =>
-      oldDelegate.progress != progress || oldDelegate.glow != glow;
 }
 
 class _HudaPatternPainter extends CustomPainter {
@@ -457,6 +386,8 @@ class HomePage extends StatelessWidget {
               const Text('اجعل يومك عامرًا بالصلاة والذكر والقرآن'),
               const SizedBox(height: 16),
               PrayerTimesCard(state: state),
+              const SizedBox(height: 14),
+              _DailyJourneyCard(state: state),
               const SizedBox(height: 18),
               const Text('ابدأ عبادتك',
                   style: TextStyle(
@@ -518,9 +449,80 @@ class HomePage extends StatelessWidget {
                             MaterialPageRoute(
                                 builder: (_) =>
                                     MemorizationPage(state: state)))),
+                    _FeatureTile(
+                        icon: Icons.menu_book_outlined,
+                        title: 'المكتبة الإسلامية',
+                        subtitle: 'السيرة والقصص والشخصيات',
+                        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const IslamicLibraryPage()))),
+                    _FeatureTile(
+                        icon: Icons.child_care,
+                        title: 'ركن الأطفال',
+                        subtitle: 'الحروف والتعلم والاختبارات',
+                        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const KidsPage()))),
+                    _FeatureTile(
+                        icon: Icons.auto_awesome,
+                        title: 'أسماء الله الحسنى',
+                        subtitle: 'الأسماء ومعانيها',
+                        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AllahNamesPage()))),
+                    _FeatureTile(
+                        icon: Icons.volunteer_activism,
+                        title: 'الأدعية',
+                        subtitle: 'أدعية قرآنية مرتبة',
+                        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SupplicationsPage()))),
+                    _FeatureTile(
+                        icon: Icons.menu_book,
+                        title: 'مكتبة الأحاديث',
+                        subtitle: 'أحاديث مصنفة للقراءة',
+                        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const HadithLibraryPage()))),
+                    _FeatureTile(
+                        icon: Icons.library_music,
+                        title: 'مكتبة الأناشيد',
+                        subtitle: 'تصفح الأناشيد المتاحة',
+                        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NasheedLibraryPage()))),
+                    _FeatureTile(
+                        icon: Icons.today,
+                        title: 'يومي مع الله',
+                        subtitle: 'متابعة يومية للأعمال',
+                        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DailyJourneyPage(state: state)))),
                   ],
                 );
               }),
+              const SizedBox(height: 14),
+              Card(
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                      builder: (_) => AudioPage(state: state))),
+                  child: Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: const BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [forest, forestLight],
+                        begin: Alignment.centerRight,
+                        end: Alignment.centerLeft,
+                      ),
+                    ),
+                    child: const Row(children: [
+                      CircleAvatar(
+                        backgroundColor: Color(0x33FFFFFF),
+                        child: Icon(Icons.headphones, color: goldSoft),
+                      ),
+                      SizedBox(width: 12),
+                      Expanded(child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('استمع إلى القرآن', style: TextStyle(
+                            color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
+                          SizedBox(height: 3),
+                          Text('اختر القارئ والسورة من مكتبة التلاوات',
+                            style: TextStyle(color: Color(0xFFDCE9E2), fontSize: 12)),
+                        ],
+                      )),
+                      Icon(Icons.play_circle_fill, color: goldSoft, size: 32),
+                    ]),
+                  ),
+                ),
+              ),
               const SizedBox(height: 18),
               const Text('وردك اليومي',
                   style: TextStyle(
@@ -544,6 +546,101 @@ class HomePage extends StatelessWidget {
             ]),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _DailyJourneyCard extends StatelessWidget {
+  final AppState state;
+  const _DailyJourneyCard({required this.state});
+
+  static const items = <(String, String, IconData)>[
+    ('fajr', 'الفجر', Icons.wb_twilight),
+    ('dhuhr', 'الظهر', Icons.wb_sunny_outlined),
+    ('asr', 'العصر', Icons.sunny),
+    ('maghrib', 'المغرب', Icons.nights_stay_outlined),
+    ('isha', 'العشاء', Icons.nights_stay_outlined),
+    ('quran', 'ورد القرآن', Icons.menu_book),
+    ('adhkar', 'الأذكار', Icons.favorite_outline),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final done = state.worshipLog.length;
+    final progress = done / items.length;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(15),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            const Icon(Icons.volunteer_activism, color: forest),
+            const SizedBox(width: 8),
+            const Expanded(child: Text('رحلتك اليوم', style: TextStyle(
+              color: forest, fontWeight: FontWeight.bold, fontSize: 17))),
+            Text('$done/${items.length}', style: const TextStyle(
+              color: forest, fontWeight: FontWeight.bold)),
+          ]),
+          const SizedBox(height: 10),
+          ClipRRect(borderRadius: BorderRadius.circular(20), child: LinearProgressIndicator(
+            value: progress, minHeight: 8, backgroundColor: gold.withValues(alpha: .16),
+            color: forestLight)),
+          const SizedBox(height: 8),
+          const Text('علّم ما أنجزته بنفسك؛ هذا سجل شخصي لمتابعة يومك.',
+            style: TextStyle(fontSize: 11, color: Colors.grey)),
+          const SizedBox(height: 8),
+          Wrap(spacing: 7, runSpacing: 7, children: [
+            for (final item in items)
+              FilterChip(
+                avatar: Icon(item.$3, size: 17,
+                  color: state.worshipLog.contains(item.$1) ? Colors.white : forest),
+                label: Text(item.$2),
+                selected: state.worshipLog.contains(item.$1),
+                showCheckmark: true,
+                selectedColor: forest,
+                checkmarkColor: Colors.white,
+                labelStyle: TextStyle(
+                  color: state.worshipLog.contains(item.$1) ? Colors.white : null,
+                  fontWeight: FontWeight.w600),
+                onSelected: (_) => state.toggleWorshipLog(item.$1),
+              ),
+          ]),
+          const SizedBox(height: 14),
+          const Divider(height: 1),
+          const SizedBox(height: 10),
+          Row(children: [
+            const Expanded(child: Text('ملخص آخر 7 أيام',
+              style: TextStyle(fontWeight: FontWeight.bold, color: forest))),
+            Text('من 0 إلى ${items.length} أعمال يوميًا',
+              style: const TextStyle(fontSize: 10, color: Colors.grey)),
+          ]),
+          const SizedBox(height: 10),
+          SizedBox(height: 72, child: Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              for (var i = 0; i < 7; i++)
+                Expanded(child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: Column(mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      Text('${state.weeklyWorshipCounts[i]}',
+                        style: const TextStyle(fontSize: 10, color: forest)),
+                      const SizedBox(height: 3),
+                      Container(height: 8 + 42 * state.weeklyWorshipCounts[i] / items.length,
+                        decoration: BoxDecoration(color: forestLight,
+                          borderRadius: BorderRadius.circular(8))),
+                      const SizedBox(height: 4),
+                      Text(['س', 'ح', 'ن', 'ث', 'ر', 'خ', 'ج'][i],
+                        style: const TextStyle(fontSize: 10, color: Colors.grey)),
+                    ],
+                  ),
+                )),
+            ],
+          )),
+          const Text('السجل شخصي واختياري، ولا يُعد إثباتًا لأداء العبادة.',
+            style: TextStyle(fontSize: 10, color: Colors.grey)),
+        ]),
       ),
     );
   }
@@ -597,16 +694,8 @@ class MorePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final items = <(IconData, String, String, Widget)>[
-      (Icons.library_books, 'المكتبة الإسلامية', 'قصص الأنبياء والصحابة والسيرة النبوية', const IslamicLibraryPage()),
-      (Icons.volunteer_activism, 'الأدعية القرآنية', 'أدعية من القرآن الكريم مصنفة حسب الموضوع', const SupplicationsPage()),
-      (Icons.menu_book, 'مكتبة الأحاديث', 'أحاديث مختارة مصنفة مع مصادرها وفوائدها', const HadithLibraryPage()),
-      (Icons.child_care, 'عالم الأطفال', 'الحروف وقصص الأنبياء واختبارات بسيطة',
-          const KidsPage()),
       (Icons.auto_awesome, 'آية اليوم', 'تذكرة قرآنية يومية قابلة للنسخ',
           const DailyAyahPage()),
-      (Icons.volunteer_activism, 'يومي مع الله والحديث', 'تابع عباداتك واقرأ حديثًا نبويًا يوميًا',
-          DailyJourneyPage(state: state)),
-      (Icons.library_music, 'مكتبة الأناشيد', 'ابحث في الأناشيد والتصنيفات المتاحة', const NasheedLibraryPage()),
       (Icons.headphones, 'استمع للقرآن', 'اختر القارئ والسورة واستمع أو نزّلها',
           AudioPage(state: state)),
       (Icons.explore, 'اتجاه القبلة', 'بوصلة الجهاز وزاوية القبلة',
