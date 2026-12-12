@@ -6,40 +6,61 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:just_audio/just_audio.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:video_player/video_player.dart';
 
 import 'core.dart';
 import 'quran.dart';
 
 /// دليل الأسماء المطلوبة. لا نعرض قارئًا على أنه متاح إلا إذا أعاده مصدر الصوت.
 const List<String> featuredReciterNames = [
-  'عبدالباسط عبدالصمد', 'محمد صديق المنشاوي', 'محمود خليل الحصري',
-  'مصطفى إسماعيل', 'محمود علي البنا', 'أبو العينين شعيشع', 'محمد رفعت',
-  'كامل يوسف البهتيمي', 'طه الفشني', 'عبدالعظيم زاهر',
-  'مشاري راشد العفاسي', 'ماهر المعيقلي', 'عبدالرحمن السديس', 'سعود الشريم',
-  'ياسر الدوسري', 'فارس عباد', 'هاني الرفاعي', 'أحمد العجمي', 'إدريس أبكر',
-  'ناصر القطامي', 'عبدالمحسن القاسم', 'بندر بليلة', 'علي جابر', 'عبدالله بصفر',
-  'عبدالرحمن مسعد', 'إسلام صبحي', 'عبدالرحمن محسن', 'هزاع البلوشي',
-  'محمد اللحيدان', 'عمر هشام العربي', 'محمد ديبيروف',
-  // أسماء إضافية طلبها المستخدم؛ لا يظهر أي قارئ إلا إذا أعاده كتالوج المصدر.
-  'إبراهيم الأخضر', 'إبراهيم الجبري', 'إبراهيم الدوسري', 'إبراهيم كسيدان',
+  'إبراهيم الأخضر', 'إبراهيم الجرمي', 'إبراهيم الدوسري', 'إبراهيم كشيدان',
   'أحمد السويلم', 'أحمد الحواشي', 'أحمد خليل شاهين', 'أحمد النفيس',
-  'أحمد الطرابلسي', 'أحمد تبيش', 'أحمد عامر', 'أحمد صابر', 'أنس العمادي',
-  'بدر التركي', 'بيشه وا قادر الكردي', 'توفيق الصايغ', 'جمال شاكر عبدالله',
-  'جمعان العصيمي', 'حاتم فريد الواعر', 'حسن صالح', 'خالد الجليل',
-  'خالد القحطاني', 'خالد عبدالكافي', 'خالد المهنا', 'خالد كريمي',
-  'خليفة الطنيجي', 'رائد الداعس', 'زكي داغستاني', 'سعد الغامدي',
-  'سعد المقرن', 'سهيل ياسين', 'سلمان الصديق', 'سيد أحمد هاشمي', 'سيد رمضان',
-  'صالح آل طالب', 'صالح الشمراني', 'صلاح الهاشم', 'صلاح با عثمان',
-  'صلاح البدير', 'طارق عبدالغني دعوب', 'عبدالرشيد صوفي', 'عبدالرحمن العوسي',
-  'عبدالرحمن الشحات', 'عبدالعزيز الأحمد', 'عبدالعزيز الزهراني',
-  'عبدالله العجمي', 'عبدالله الكندري', 'عبدالله الخليف', 'عبدالله بن عون',
-  'علي حجاج السويسي', 'عمر القزابري', 'فؤاد المخزومي', 'فيصل الهاجري',
-  'ماهر شخاشيرو', 'محمد أيوب', 'محمد صالح عالم شاه', 'محمود الشيمي',
-  'محمود الرفاعي', 'مروان العكري', 'هاشم أبو دلال', 'ياسر القرشي',
-  'ياسر المزروعي', 'وليد الناجي', 'وديع اليمني',
+  'أحمد الطرابلسي', 'أحمد صابر', 'أحمد عامر', 'أحمد نعينع', 'أكرم العلاقمي',
+  'محمد العالم', 'القارئ ياسين', 'أمين العمادي', 'بدر التركي', 'بندر بليلة',
+  'بيشه وا قادر توفيق الصايغ', 'جمال شاكر', 'عبدالله جمعان العصيمي',
+  'حاتم فريد الواعر', 'حسن صالح', 'خالد الجليل', 'خالد القحطاني',
+  'خالد المهنا', 'خالد عبدالكافي', 'خليفة الطنيجي', 'رأفت الدعيس',
+  'راشد داغستاني', 'سعد الغامدي', 'سعد المقرن', 'سعود الشريم', 'سيد رمضان',
+  'صابر عبدالحكم', 'صالح آل طالب', 'صالح الشمراني', 'صالح البدّان',
+  'صلاح البدير', 'صلاح الهاشم', 'صلاح باعثمان', 'طارق عبدالغني',
+  'عادل الكلباني', 'عادل ريان', 'عبدالله بصفر', 'عبدالرحمن السديس',
+  'عبدالرحمن الشحات', 'عبدالرحمن العوسي', 'عبدالرحمن الماجد',
+  'عبدالرشيد صوفي', 'عبدالعزيز الأحمد', 'عبدالعزيز الزهراني',
+  'عبدالله البعيجان', 'عبدالباسط عبدالصمد', 'عبدالله القرافي',
+  'عبدالله الكندري', 'عبدالله خياط', 'عبدالله كامل', 'عبدالله عواد',
+  'علي جابر', 'علي حجاج السوسي', 'عماد زهير حافظ', 'عمر القزابري',
+  'فارس عباد', 'فؤاد الحمادي', 'فيصل الحاجري', 'ماجد الزامل', 'ماجد العقل',
+  'ماهر المعيقلي', 'محمد الطبلاوي', 'محمد الفقيه', 'محمد اللحيدان',
+  'محمد المحيسني', 'محمد أيوب', 'محمد جبريل', 'محمود خليل الحصري',
+  'مشاري العفاسي', 'مصطفى إسماعيل', 'مصطفى اللاهوني', 'منصور السالمي',
+  'إسلام صبحي', 'عمران الشحات', 'محمد أنور', 'هاني الرفاعي', 'هزاع البلوشي',
+  'أيمن رشدي سويد', 'أحمد بن علي العجمي', 'صلاح بو خاطر', 'محمد المنشد',
+  'مفتاح السلطني', 'يوسف العيدروس', 'محمد الكردي', 'ياسر الدوسري',
+  'ياسر الفيلكاوي', 'ياسر القرشي', 'ياسر المزروعي', 'ياسر سلامة',
+  'يحيى حوا', 'يوسف الشويعي', 'وديع اليمني', 'وليد النائحي',
+  'هاشم أبو دلال', 'نورين محمد صديق', 'علي البنا', 'مروان العكري',
+  'أحمد خضر', 'أحمد طالب بن عبدالله الموسى', 'عبدالرحمن مسعد',
 ];
 
 const String _apiBase = 'https://api.mp3quran.net/v4';
+
+/// روابط البث التي زوّد بها صاحب المشروع؛ قد تتوقف بعض الخوادم أو تتغير روابطها.
+const List<AudioRadioStation> _ownerProvidedStations = [
+  AudioRadioStation('إذاعة القرآن الكريم - البحرين', 'https://5c7b683162943.streamlock.net/live/ngrp:radio-106-1_all/playlist.m3u8'),
+  AudioRadioStation('إذاعة القرآن الكريم - عُمان', 'https://partwota.cdn.mgmlcdn.com/quranrdoorg/quranrdo.stream_aac/chunklist.m3u8'),
+  AudioRadioStation('إذاعة القرآن الكريم - الأردن', 'https://jrtv-live.ercdn.net/jrradio/quranradio.m3u8'),
+  AudioRadioStation('إذاعة القرآن الكريم - الجزائر', 'https://webradio1.tda.dz:8001/Coran_64K.mp3'),
+  AudioRadioStation('الشيخ محمود خليل الحصري', 'https://qurango.net/radio/mahmoud_khalil_alhussary'),
+  AudioRadioStation('الشيخ عبدالباسط عبدالصمد', 'https://radio.mp3islam.com/listen/abdulbasit/radio.mp3'),
+  AudioRadioStation('الشيخ محمد صديق المنشاوي', 'https://radio.mp3islam.com/listen/minshawi/radio.mp3'),
+  AudioRadioStation('الشيخ سعد الغامدي', 'https://serverkw.quran-uni.com:8026/'),
+  AudioRadioStation('أذان وإقامة', 'https://azuracast-canada.myautodj.com/listen/adhane_92100/radio.mp3'),
+  AudioRadioStation('مسجد الطيبة - بولتون', 'https://taiyabahmbolton.radioca.st/stream'),
+  AudioRadioStation('راديو FM93', 'https://whmsonic.radio.gov.pk:7002/stream?type=http&nocache=12'),
+  AudioRadioStation('Quran For The Soul', 'https://islamicbulletin.site:8102/stream'),
+  AudioRadioStation('بث صوتي إضافي 1', 'https://l3.itworkscdn.net/smcquranlive/quranradiolive/icecast.audio'),
+  AudioRadioStation('بث صوتي إضافي 2', 'https://audio.osina.cloud:7987/stream'),
+];
 
 class AudioReciter {
   final String code;
@@ -47,6 +68,69 @@ class AudioReciter {
   const AudioReciter(this.code, this.name);
   factory AudioReciter.fromJson(Map<String, dynamic> j) =>
       AudioReciter(j['code'] as String, j['name'] as String? ?? 'قارئ');
+}
+
+class VideoChannel {
+  final String name;
+  final String url;
+  const VideoChannel(this.name, this.url);
+}
+
+/// القنوات المرئية الواردة في ملف Streams-Url.txt.
+const List<VideoChannel> _ownerProvidedVideoChannels = [
+  VideoChannel('بث المسجد الحرام - مكة المكرمة', 'https://cdn-globecast.akamaized.net/live/eds/saudi_quran/hls_roku/saudi_quran-avc1_600000=2-mp4a_145600_ara=3.m3u8'),
+  VideoChannel('بث المسجد النبوي - المدينة المنورة', 'https://cdn-globecast.akamaized.net/live/eds/saudi_sunnah/hls_roku/saudi_sunnah-avc1_600000=2-mp4a_145600_ara=3.m3u8'),
+  VideoChannel('قناة القرآن الكريم - البحرين', 'https://5c7b683162943.streamlock.net/live/ngrp:bahrainquran_all/playlist.m3u8'),
+  VideoChannel('قناة اقرأ', 'https://playlist.fasttvcdn.com/pl/dlkqw1ftuvuuzkcb4pxdcg/Iqraafasttv2/playlist/0.m3u8'),
+  VideoChannel('قناة قطر للقرآن الكريم', 'https://qatartv.akamaized.net/hls/live/20000612/qtvquran/stream_04/index.m3u8'),
+  VideoChannel('الإذاعة المرئية السعودية', 'https://live.kwikmotion.com/sbrksaquranradiolive/srpksaquranradio/chunks.m3u8'),
+  VideoChannel('بث مرئي إضافي', 'https://eustr73.mediatriple.net/videoonlylive/mtikoimxnztxlive/broadcast_5e3c14192aa92.smil/mt.m3u8'),
+];
+
+class VideoChannelPlayer extends StatefulWidget {
+  const VideoChannelPlayer({super.key});
+  @override
+  State<VideoChannelPlayer> createState() => _VideoChannelPlayerState();
+}
+
+class _VideoChannelPlayerState extends State<VideoChannelPlayer> {
+  VideoPlayerController? _controller;
+  String? _selected;
+  bool _loading = false;
+  String? _error;
+
+  Future<void> _play(VideoChannel channel) async {
+    setState(() { _loading = true; _error = null; _selected = channel.url; });
+    final old = _controller;
+    _controller = null;
+    await old?.dispose();
+    final controller = VideoPlayerController.networkUrl(Uri.parse(channel.url));
+    _controller = controller;
+    try {
+      await controller.initialize().timeout(const Duration(seconds: 25));
+      await controller.setLooping(false);
+      await controller.play();
+      if (mounted) setState(() {});
+    } catch (_) {
+      await controller.dispose();
+      if (mounted) setState(() { _controller = null; _error = 'تعذّر تشغيل القناة. قد يكون رابط البث متوقفًا أو غير مدعوم.'; });
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  @override
+  void dispose() { _controller?.dispose(); super.dispose(); }
+
+  @override
+  Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(16), children: [
+    Container(padding: const EdgeInsets.all(20), decoration: BoxDecoration(borderRadius: BorderRadius.circular(22), gradient: const LinearGradient(colors: [forest, Color(0xFF123B32)])), child: const Column(children: [Icon(Icons.live_tv_rounded, size: 44, color: Color(0xFFE5C477)), SizedBox(height: 8), Text('القنوات الإسلامية المباشرة', style: TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.bold)), Text('اختر قناة لبدء المشاهدة', style: TextStyle(color: Colors.white70))])),
+    if (_controller?.value.isInitialized == true) Padding(padding: const EdgeInsets.symmetric(vertical: 14), child: AspectRatio(aspectRatio: _controller!.value.aspectRatio, child: ClipRRect(borderRadius: BorderRadius.circular(16), child: Stack(alignment: Alignment.center, children: [VideoPlayer(_controller!), IconButton(onPressed: () { setState(() { _controller!.value.isPlaying ? _controller!.pause() : _controller!.play(); }); }, iconSize: 54, color: Colors.white, icon: Icon(_controller!.value.isPlaying ? Icons.pause_circle : Icons.play_circle))])))),
+    if (_loading) const Padding(padding: EdgeInsets.all(12), child: Center(child: CircularProgressIndicator())),
+    if (_error != null) Padding(padding: const EdgeInsets.all(8), child: Text(_error!, style: const TextStyle(color: Colors.red))),
+    for (final channel in _ownerProvidedVideoChannels) Card(child: ListTile(leading: const CircleAvatar(backgroundColor: Color(0xFFE8D9AC), child: Icon(Icons.live_tv, color: forest)), title: Text(channel.name), subtitle: Text(_selected == channel.url ? 'القناة المختارة' : 'بث مرئي مباشر'), trailing: const Icon(Icons.play_circle_fill, color: forest, size: 32), onTap: _loading ? null : () => _play(channel))),
+    const Padding(padding: EdgeInsets.all(8), child: Text('قد لا تعمل بعض الروابط حسب توفر خادم البث أو دعم صيغة HLS على الجهاز.', style: TextStyle(color: Colors.grey, fontSize: 12))),
+  ]);
 }
 
 class AudioRadioStation {
@@ -115,7 +199,7 @@ class _AudioPageState extends State<AudioPage> {
   Timer? _sleepTimer;
   DateTime? _sleepEndsAt;
   int? _sleepMinutes;
-  bool _radioMode = false;
+  String _listenMode = 'quran';
   bool _radioLoading = true;
   List<AudioRadioStation> _radioStations = [];
   String? _radioError;
@@ -145,21 +229,30 @@ class _AudioPageState extends State<AudioPage> {
   }
 
   Future<void> _loadRadios() async {
+    // نعرض روابط صاحب المشروع فورًا، ثم نضيف المحطات التي يعيدها الكتالوج الخارجي.
+    final local = List<AudioRadioStation>.from(_ownerProvidedStations);
     try {
       final json = await _getJson('/radios?language=ar');
       final rows = (json['data'] as List? ?? []).whereType<Map<String, dynamic>>();
-      final stations = rows.map(AudioRadioStation.fromJson)
-          .where((r) => r.url.startsWith('http')).toList();
+      final remote = rows.map(AudioRadioStation.fromJson)
+          .where((r) => r.url.startsWith('https://')).toList();
+      final seen = <String>{for (final r in local) r.url};
+      for (final station in remote) {
+        if (seen.add(station.url)) local.add(station);
+      }
       if (!mounted) return;
       setState(() {
-        _radioStations = stations;
+        _radioStations = local;
         _radioLoading = false;
-        if (_selectedRadio == null && stations.isNotEmpty) _selectedRadio = stations.first;
+        if (_selectedRadio == null && local.isNotEmpty) _selectedRadio = local.first;
       });
     } catch (_) {
-      if (mounted) setState(() {
+      if (!mounted) return;
+      setState(() {
+        _radioStations = local;
         _radioLoading = false;
-        _radioError = 'تعذّر تحميل الإذاعات الآن. تحقق من الإنترنت وحاول مرة أخرى.';
+        _radioError = 'نعرض الروابط المضافة للمشروع. قد تتوقف بعض المحطات مؤقتًا حسب خادم البث.';
+        if (_selectedRadio == null && local.isNotEmpty) _selectedRadio = local.first;
       });
     }
   }
@@ -467,19 +560,19 @@ class _AudioPageState extends State<AudioPage> {
     return Scaffold(
       appBar: AppBar(title: const Text('استمع للقرآن')),
       body: Column(children: [
-        Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 4), child: SegmentedButton<bool>(
+        Padding(padding: const EdgeInsets.fromLTRB(10, 12, 10, 4), child: SegmentedButton<String>(
           segments: const [
-            ButtonSegment(value: false, label: Text('القرآن'), icon: Icon(Icons.menu_book_rounded)),
-            ButtonSegment(value: true, label: Text('الإذاعات'), icon: Icon(Icons.radio_rounded)),
+            ButtonSegment(value: 'quran', label: Text('القرآن'), icon: Icon(Icons.menu_book_rounded)),
+            ButtonSegment(value: 'radio', label: Text('الإذاعات'), icon: Icon(Icons.radio_rounded)),
+            ButtonSegment(value: 'video', label: Text('القنوات'), icon: Icon(Icons.live_tv_rounded)),
           ],
-          selected: {_radioMode},
+          selected: {_listenMode},
           onSelectionChanged: (v) async {
-            final radio = v.first;
-            if (radio) await _player.stop();
-            setState(() => _radioMode = radio);
+            if (v.first != 'quran') await _player.stop();
+            setState(() => _listenMode = v.first);
           },
         )),
-        Expanded(child: _radioMode ? _buildRadioView() : FutureBuilder<List<Surah>>(
+        Expanded(child: _listenMode == 'radio' ? _buildRadioView() : _listenMode == 'video' ? const VideoChannelPlayer() : FutureBuilder<List<Surah>>(
         future: QuranRepository.load(),
         builder: (context, snapshot) {
           final surahs = snapshot.data;

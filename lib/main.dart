@@ -79,14 +79,82 @@ class ZadAlMuslimApp extends StatelessWidget {
               side: const BorderSide(color: Color(0xFFE9E2D0), width: .7),
             ),
           ),
+          // أزرار واضحة الدلالة: أساسي أخضر، ثانوي أخضر فاتح، وإجراء محايد بإطار ذهبي.
           filledButtonTheme: FilledButtonThemeData(
-            style: FilledButton.styleFrom(
-              backgroundColor: forest,
-              foregroundColor: Colors.white,
-              textStyle: const TextStyle(fontWeight: FontWeight.bold),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 13),
+            style: ButtonStyle(
+              backgroundColor: WidgetStateProperty.resolveWith((states) =>
+                states.contains(WidgetState.disabled) ? const Color(0xFFD7DDD8) : forest),
+              foregroundColor: WidgetStateProperty.resolveWith((states) =>
+                states.contains(WidgetState.disabled) ? const Color(0xFF89928C) : Colors.white),
+              elevation: WidgetStateProperty.resolveWith((states) =>
+                states.contains(WidgetState.pressed) ? 0 : 2),
+              shadowColor: WidgetStatePropertyAll(forest.withValues(alpha: .22)),
+              textStyle: const WidgetStatePropertyAll(TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
+              shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: BorderRadius.circular(15))),
+              padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 20, vertical: 14)),
+              minimumSize: const WidgetStatePropertyAll(Size(48, 48)),
             ),
+          ),
+          elevatedButtonTheme: ElevatedButtonThemeData(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFE8F1EB), foregroundColor: forest,
+              elevation: 1, shadowColor: forest.withValues(alpha: .12),
+              textStyle: const TextStyle(fontWeight: FontWeight.w800),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15), side: const BorderSide(color: Color(0xFFD2E2D7))),
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
+              minimumSize: const Size(48, 46),
+            ),
+          ),
+          outlinedButtonTheme: OutlinedButtonThemeData(
+            style: OutlinedButton.styleFrom(
+              foregroundColor: forest, side: const BorderSide(color: gold, width: 1.25),
+              textStyle: const TextStyle(fontWeight: FontWeight.w700),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
+              minimumSize: const Size(48, 46),
+            ),
+          ),
+          textButtonTheme: TextButtonThemeData(
+            style: TextButton.styleFrom(
+              foregroundColor: forestLight,
+              textStyle: const TextStyle(fontWeight: FontWeight.w800),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              minimumSize: const Size(44, 42),
+            ),
+          ),
+          iconButtonTheme: IconButtonThemeData(
+            style: IconButton.styleFrom(
+              foregroundColor: forest, backgroundColor: const Color(0xFFEAF2EC),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+              minimumSize: const Size(42, 42),
+            ),
+          ),
+          floatingActionButtonTheme: const FloatingActionButtonThemeData(
+            backgroundColor: gold, foregroundColor: forest, elevation: 3,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(17))),
+          ),
+          listTileTheme: const ListTileThemeData(
+            iconColor: forestLight,
+            contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.all(Radius.circular(16)),
+            ),
+          ),
+          dividerTheme: const DividerThemeData(
+            color: Color(0xFFE9E2D0), thickness: .8, space: 1,
+          ),
+          bottomSheetTheme: const BottomSheetThemeData(
+            backgroundColor: cream,
+            surfaceTintColor: Colors.transparent,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+            ),
+          ),
+          dialogTheme: DialogThemeData(
+            backgroundColor: Colors.white,
+            surfaceTintColor: Colors.transparent,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
           ),
           inputDecorationTheme: InputDecorationTheme(
             filled: true,
@@ -119,6 +187,70 @@ class ZadAlMuslimApp extends StatelessWidget {
             iconTheme: IconThemeData(color: goldSoft),
             actionsIconTheme: IconThemeData(color: goldSoft),
             shape: Border(bottom: BorderSide(color: gold, width: 1.2)),
+          ),
+          filledButtonTheme: FilledButtonThemeData(
+            style: FilledButton.styleFrom(
+              backgroundColor: gold, foregroundColor: const Color(0xFF102D24),
+              disabledBackgroundColor: const Color(0xFF35483F), disabledForegroundColor: const Color(0xFF829087),
+              textStyle: const TextStyle(fontWeight: FontWeight.w800),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+              minimumSize: const Size(48, 48),
+            ),
+          ),
+          elevatedButtonTheme: ElevatedButtonThemeData(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF25483B), foregroundColor: Colors.white,
+              elevation: 1, textStyle: const TextStyle(fontWeight: FontWeight.w800),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15), side: const BorderSide(color: Color(0xFF416452))),
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
+              minimumSize: const Size(48, 46),
+            ),
+          ),
+          outlinedButtonTheme: OutlinedButtonThemeData(
+            style: OutlinedButton.styleFrom(
+              foregroundColor: goldSoft, side: const BorderSide(color: goldSoft, width: 1.25),
+              textStyle: const TextStyle(fontWeight: FontWeight.w700),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
+              minimumSize: const Size(48, 46),
+            ),
+          ),
+          textButtonTheme: TextButtonThemeData(
+            style: TextButton.styleFrom(foregroundColor: goldSoft,
+              textStyle: const TextStyle(fontWeight: FontWeight.w800),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10)),
+          ),
+          iconButtonTheme: IconButtonThemeData(
+            style: IconButton.styleFrom(foregroundColor: goldSoft, backgroundColor: const Color(0xFF1B3B30),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)), minimumSize: const Size(42, 42)),
+          ),
+          floatingActionButtonTheme: const FloatingActionButtonThemeData(
+            backgroundColor: gold, foregroundColor: Color(0xFF102D24), elevation: 3,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(17))),
+          ),
+          listTileTheme: const ListTileThemeData(
+            iconColor: goldSoft,
+            contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.all(Radius.circular(16)),
+            ),
+          ),
+          dividerTheme: const DividerThemeData(
+            color: Color(0xFF29483D), thickness: .8, space: 1,
+          ),
+          bottomSheetTheme: const BottomSheetThemeData(
+            backgroundColor: Color(0xFF0B241D),
+            surfaceTintColor: Colors.transparent,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+            ),
+          ),
+          dialogTheme: DialogThemeData(
+            backgroundColor: const Color(0xFF102D24),
+            surfaceTintColor: Colors.transparent,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
           ),
           cardTheme: CardThemeData(
             color: const Color(0xFF102D24),
@@ -367,21 +499,29 @@ class _MainShellState extends State<MainShell> {
       bottomNavigationBar: NavigationBarTheme(
         data: NavigationBarThemeData(
           iconTheme: WidgetStateProperty.resolveWith((states) => IconThemeData(
-            color: states.contains(WidgetState.selected) ? forest : const Color(0xFF7B827D),
+            color: states.contains(WidgetState.selected)
+                ? (Theme.of(context).brightness == Brightness.dark ? goldSoft : forest)
+                : (Theme.of(context).brightness == Brightness.dark ? const Color(0xFF9BAFA5) : const Color(0xFF7B827D)),
           )),
         ),
         child: NavigationBar(
-        height: 72,
-        backgroundColor: Colors.white,
+        height: 76,
+        backgroundColor: Theme.of(context).brightness == Brightness.dark
+            ? const Color(0xFF0B241D) : Colors.white,
         surfaceTintColor: Colors.transparent,
+        elevation: 10,
+        shadowColor: Colors.black.withValues(alpha: .12),
         labelTextStyle: WidgetStateProperty.resolveWith((states) => TextStyle(
-          color: states.contains(WidgetState.selected) ? forest : const Color(0xFF7B827D),
+          color: states.contains(WidgetState.selected)
+              ? (Theme.of(context).brightness == Brightness.dark ? goldSoft : forest)
+              : (Theme.of(context).brightness == Brightness.dark ? const Color(0xFF9BAFA5) : const Color(0xFF7B827D)),
           fontWeight: states.contains(WidgetState.selected) ? FontWeight.bold : FontWeight.w500,
           fontSize: 11,
         )),
         selectedIndex: _selected,
         onDestinationSelected: (v) => setState(() => _selected = v),
-        indicatorColor: const Color(0xFFE7EFE9),
+        indicatorColor: Theme.of(context).brightness == Brightness.dark
+            ? const Color(0xFF25483B) : const Color(0xFFE7EFE9),
         destinations: const [
           NavigationDestination(
               icon: Icon(Icons.home_outlined),
@@ -408,6 +548,26 @@ class _MainShellState extends State<MainShell> {
       ),
     );
   }
+}
+
+class _HeroAction extends StatelessWidget {
+  final String label;
+  final IconData icon;
+  final VoidCallback onTap;
+  const _HeroAction({required this.label, required this.icon, required this.onTap});
+  @override
+  Widget build(BuildContext context) => Material(
+    color: Colors.white.withValues(alpha: .13),
+    borderRadius: BorderRadius.circular(13),
+    child: InkWell(onTap: onTap, borderRadius: BorderRadius.circular(13),
+      child: Padding(padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(icon, color: const Color(0xFFE8CC82), size: 17),
+          const SizedBox(width: 7),
+          Text(label, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12)),
+        ])),
+    ),
+  );
 }
 
 class HomePage extends StatelessWidget {
@@ -457,26 +617,50 @@ class HomePage extends StatelessWidget {
             padding: const EdgeInsets.all(16),
             sliver: SliverList.list(children: [
               Container(
-                padding: const EdgeInsets.fromLTRB(17, 16, 17, 16),
+                clipBehavior: Clip.antiAlias,
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
                     begin: Alignment.topRight, end: Alignment.bottomLeft,
-                    colors: [Color(0xFF123B2E), Color(0xFF0B261E)],
+                    colors: [Color(0xFF087A50), Color(0xFF06432F), Color(0xFF062D25)],
                   ),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: goldSoft.withValues(alpha: .32)),
+                  borderRadius: BorderRadius.circular(28),
+                  border: Border.all(color: const Color(0xFFD7B85E).withValues(alpha: .55)),
+                  boxShadow: [BoxShadow(color: forest.withValues(alpha: .18), blurRadius: 22, offset: const Offset(0, 10))],
                 ),
-                child: Row(children: [
-                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                child: Stack(children: [
+                  PositionedDirectional(end: -28, top: -38, child: Container(
+                    width: 150, height: 150,
+                    decoration: BoxDecoration(shape: BoxShape.circle,
+                      border: Border.all(color: Colors.white.withValues(alpha: .10), width: 18)),
+                  )),
+                  PositionedDirectional(end: 28, bottom: -64, child: Icon(Icons.mosque_rounded,
+                    size: 170, color: Colors.white.withValues(alpha: .075))),
+                  Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Row(children: [
+                      Container(width: 42, height: 42,
+                        decoration: BoxDecoration(color: Colors.white.withValues(alpha: .12), borderRadius: BorderRadius.circular(14)),
+                        child: const Icon(Icons.wb_twilight_rounded, color: Color(0xFFE8CC82), size: 25)),
+                      const SizedBox(width: 11),
+                      const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text('طريق الهدى', style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900)),
+                        SizedBox(height: 2),
+                        Text('رفيقك إلى الطمأنينة كل يوم', style: TextStyle(color: Color(0xFFD7E9DF), fontSize: 12)),
+                      ])),
+                      const Icon(Icons.auto_awesome, color: Color(0xFFE8CC82), size: 22),
+                    ]),
+                    const SizedBox(height: 23),
                     const Text('السلام عليكم ورحمة الله وبركاته',
-                      style: TextStyle(fontSize: 17, height: 1.5, fontWeight: FontWeight.w800, color: goldSoft)),
-                    const SizedBox(height: 4),
-                    Text('اجعل يومك عامرًا بالصلاة والذكر والقرآن',
-                      style: TextStyle(fontSize: 12, color: Color(0xFFD7E2D9))),
-                  ])),
-                  const SizedBox(width: 8),
-                  const CircleAvatar(radius: 25, backgroundColor: Color(0x263E8B68),
-                    child: Icon(Icons.wb_twilight_rounded, color: goldSoft, size: 27)),
+                      style: TextStyle(fontSize: 18, height: 1.5, fontWeight: FontWeight.w800, color: Colors.white)),
+                    const SizedBox(height: 5),
+                    const Text('ابدأ يومك بذكر الله، واجعل للقرآن والصلاة نصيبًا من وقتك.',
+                      style: TextStyle(fontSize: 12, height: 1.7, color: Color(0xFFD7E9DF))),
+                    const SizedBox(height: 17),
+                    Wrap(spacing: 9, runSpacing: 8, children: [
+                      _HeroAction(label: 'افتح المصحف', icon: Icons.menu_book_rounded, onTap: () => goToTab(1)),
+                      _HeroAction(label: 'الأذكار', icon: Icons.favorite_rounded, onTap: () => goToTab(2)),
+                    ]),
+                  ]),
                 ]),
               ),
               const SizedBox(height: 14),
